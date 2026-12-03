@@ -4,6 +4,21 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-03 (90a rodada)
+
+### feat: sitemap.xml para o site aparecer no Google
+
+- O `robots.txt` anunciava `/sitemap.xml`, mas a rota não existia (404): o Google não tinha a lista das páginas para indexar
+- `/sitemap.xml` com as 8 páginas públicas do menu (Landing, Sobre, Metodologia, Nível País, Painel, Componentes, Mapa, Financiamento), via `django.contrib.sitemaps` (já vem no Django, sem dependência nova); `/inicio/` fica de fora porque só redireciona para a Landing
+- `robots.txt` passa a bloquear `/admin/`, `/i18n/`, `/assistente/` e `/indicadores/api/` (rotas técnicas, sem conteúdo para busca)
+- Título da Landing: "Radar Brasil - Federalismo Climático" (era só "Radar Brasil"), traduções EN/ES já existentes no `.po`
+- Teste novo: sitemap responde, lista só páginas que abrem com 200 e o `robots.txt` aponta para ele (61 testes)
+- **Depois do deploy:** cadastrar o site no Google Search Console e enviar `https://radarbrasil.fnp.org.br/sitemap.xml`
+
+**Arquivos:** `apps/municipios/sitemaps.py`, `setup/urls.py`, `setup/settings.py`, `base_templates/robots.txt`, `templates/municipios/landing.html`, `apps/indicadores/tests.py`, `docs/CHANGELOG.md`
+
+---
+
 ## 2026-11-24 (89a rodada)
 
 ### feat: relatório "Panorama do Federalismo Climático Brasileiro" na Landing
