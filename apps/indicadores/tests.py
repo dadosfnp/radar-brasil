@@ -2,7 +2,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.test import TestCase, Client
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 
 from apps.indicadores.models import RegistroParametro, TraducaoCache
@@ -229,6 +229,13 @@ class PaginasViewTest(TestCase):
         for url in urls:
             res = self.client.get(url)
             self.assertEqual(res.status_code, 200, f"url={url}")
+
+    def test_google_analytics_so_entra_com_id_configurado(self):
+        self.assertNotIn("googletagmanager", self.client.get("/sobre/").content.decode())
+        with override_settings(GA_MEASUREMENT_ID="G-TESTE123"):
+            html = self.client.get("/sobre/").content.decode()
+        self.assertIn("gtag/js?id=G-TESTE123", html)
+        self.assertIn("gtag('config', 'G-TESTE123')", html)
 
     def test_sitemap_lista_paginas_publicas_e_todas_abrem(self):
         res = self.client.get("/sitemap.xml")
