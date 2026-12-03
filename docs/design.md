@@ -5,6 +5,13 @@ Documentação completa de todas as decisões e evoluções de design da platafo
 
 ---
 
+## Feat: aviso de cookies LGPD (2026-12-03)
+
+- Cartão navy `#101d4f` fixo no canto inferior esquerdo (`left/bottom: 24px`, `max-width: 400px`, `z-index: 1060`), longe do botão do assistente no canto direito; no celular (`<=768px`) ocupa a largura toda a 12px das bordas, botões dividem a linha
+- Botões em pílula (`border-radius: 999px`, `min-height: 44px`): "Aceitar" branco com texto navy, "Recusar" vazado com borda branca, mesmo peso visual (recusar não fica escondido, exigência de consentimento livre)
+- Link "Preferências de cookies" no rodapé (desktop, ao lado do copyright) e no rodapé do assistente (único lugar visível no celular, onde o rodapé do site é oculto)
+- CSS em `base.css` (v=29), classes `.rb-cookies*` e `.rb-footer-cookies`
+
 ## Feat: seção do relatório "Panorama do Federalismo Climático Brasileiro" na Landing (2026-11-24)
 
 - Pedido do time: chamada pro relatório no fim da Landing, abaixo de "Eixos de avaliação do Radar", com o texto "Acesse o relatório do Radar Brasil e conheça o PANORAMA DO FEDERALISMO CLIMÁTICO BRASILEIRO."

@@ -4,6 +4,18 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-03 (92a rodada)
+
+### feat: aviso de cookies (LGPD), Google Analytics só depois do aceite
+
+- O Google Analytics deixa de carregar direto: o `gtag.js` só é baixado quando o visitante clica em "Aceitar" no aviso de cookies. Sem escolha ou com "Recusar", nenhuma requisição vai ao Google
+- Escolha guardada no `localStorage` (`rb-cookies`); "Preferências de cookies" (rodapé e rodapé do assistente) apaga a escolha e os cookies `_ga*` e reabre o aviso (revogação, LGPD art. 8, par. 5)
+- Cookie do GA restrito ao host `radarbrasil.fnp.org.br` (`cookie_domain`), sem compartilhar com outros sites `*.fnp.org.br`
+- Textos em PT/EN/ES (`.po` + `.mo` compilados); `base.css` v=29
+- Conferido com Playwright em 1440px e 390px: zero requisições ao Google antes do aceite e depois de recusar; aceite carrega o GA e persiste no reload
+
+---
+
 ## 2026-12-03 (91a rodada)
 
 ### feat: Google Analytics 4 em todas as páginas

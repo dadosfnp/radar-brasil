@@ -2848,3 +2848,22 @@ msgstr "Document in Portuguese"
 #: templates/municipios/landing.html
 msgid "Baixar o relatório"
 msgstr "Download the report"
+
+msgid "Preferências de cookies"
+msgstr "Cookie preferences"
+
+msgid "Aviso de cookies"
+msgstr "Cookie notice"
+
+msgid ""
+"Usamos cookies do Google Analytics para medir, de forma agregada, como o "
+"Radar Brasil é usado. Eles só são ativados se você aceitar."
+msgstr ""
+"We use Google Analytics cookies to measure, in aggregate, how Radar Brasil "
+"is used. They are only enabled if you accept."
+
+msgid "Recusar"
+msgstr "Decline"
+
+msgid "Aceitar"
+msgstr "Accept"
