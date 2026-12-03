@@ -230,6 +230,20 @@ class PaginasViewTest(TestCase):
             res = self.client.get(url)
             self.assertEqual(res.status_code, 200, f"url={url}")
 
+    def test_sitemap_lista_paginas_publicas_e_todas_abrem(self):
+        res = self.client.get("/sitemap.xml")
+        self.assertEqual(res.status_code, 200)
+        conteudo = res.content.decode()
+        self.assertIn("/sobre/</loc>", conteudo)
+        self.assertNotIn("/inicio/", conteudo)  # so redireciona para a Landing
+        for loc in conteudo.split("<loc>")[1:]:
+            caminho = loc.split("</loc>")[0].split("testserver", 1)[1]
+            self.assertEqual(self.client.get(caminho).status_code, 200, caminho)
+        self.assertIn("/sitemap.xml", self.client.get("/robots.txt").content.decode())
+        arquivo = "google493b9d733f25258b.html"
+        verificacao = self.client.get(f"/{arquivo}")
+        self.assertEqual(verificacao.content.decode(), f"google-site-verification: {arquivo}")
+
 
 class CorrigirMojibakeTest(TestCase):
     def test_corrige_acentos_e_pontuacao_e_preserva_texto_limpo(self):
