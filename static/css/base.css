@@ -987,3 +987,56 @@ body.rb-body {
     font-weight: 600;
     white-space: nowrap;
 }
+
+/* ---- AVISO DE COOKIES (LGPD) ---- */
+/* Cartao no canto inferior esquerdo: o botao do assistente fica no direito */
+.rb-cookies {
+    position: fixed;
+    left: 24px;
+    bottom: 24px;
+    z-index: 1060;
+    max-width: 400px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: #101d4f;
+    color: #fff;
+    font-family: 'DM Sans', 'Roboto', sans-serif;
+    box-shadow: 0 10px 30px rgba(16, 29, 79, 0.35);
+}
+.rb-cookies[hidden] { display: none; }
+.rb-cookies-texto {
+    margin: 0 0 14px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+.rb-cookies-texto a { color: #fff; text-decoration: underline; }
+.rb-cookies-acoes { display: flex; gap: 10px; justify-content: flex-end; }
+.rb-cookies-btn {
+    min-height: 44px;
+    padding: 0 22px;
+    border: 1.5px solid #fff;
+    border-radius: 999px;
+    background: #fff;
+    color: #101d4f;
+    font: 600 0.9rem 'DM Sans', 'Roboto', sans-serif;
+    cursor: pointer;
+}
+.rb-cookies-btn--recusar { background: transparent; color: #fff; }
+.rb-cookies-btn:focus-visible { outline: 3px solid #8fb3ff; outline-offset: 2px; }
+
+.rb-footer-cookies {
+    margin-left: 16px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: rgba(255,255,255, 0.55);
+    font-size: 0.875rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.rb-footer-cookies:hover { color: #fff; }
+
+@media (max-width: 768px) {
+    .rb-cookies { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+    .rb-cookies-btn { flex: 1; }
+}

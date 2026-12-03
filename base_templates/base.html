@@ -35,16 +35,25 @@
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Sora:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=3">
     <link rel="stylesheet" href="{% static 'css/components.css' %}?v=3">
-    <link rel="stylesheet" href="{% static 'css/base.css' %}?v=28">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}?v=29">
     <link rel="stylesheet" href="{% static 'css/assistente.css' %}?v=6">
     {% block extra_head %}{% endblock %}
     {% if GA_MEASUREMENT_ID %}
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ GA_MEASUREMENT_ID }}"></script>
+    {# LGPD: o Google Analytics so carrega depois que o visitante aceita o aviso de cookies #}
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', '{{ GA_MEASUREMENT_ID }}');
+      window.rbCarregarGA = function () {
+        if (window.rbGACarregado) return;
+        window.rbGACarregado = true;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id={{ GA_MEASUREMENT_ID }}';
+        document.head.appendChild(s);
+        gtag('js', new Date());
+        gtag('config', '{{ GA_MEASUREMENT_ID }}', { cookie_domain: location.hostname });
+      };
+      try { if (localStorage.getItem('rb-cookies') === 'aceito') window.rbCarregarGA(); } catch (e) {}
     </script>
     {% endif %}
 </head>
@@ -224,10 +233,51 @@
 
         <div class="rb-footer-bottom">
             <p class="rb-footer-copy">{% trans "Frente Nacional de Prefeitas e Prefeitos" %} &copy; {% now "Y" %} {% trans "Todos os direitos reservados." %}</p>
+            {% if GA_MEASUREMENT_ID %}<button type="button" class="rb-footer-cookies" data-rb-cookies-preferencias>{% trans "Preferências de cookies" %}</button>{% endif %}
         </div>
 
     </footer>
 
+    {% if GA_MEASUREMENT_ID %}
+    <div id="rb-cookies" class="rb-cookies" role="region" aria-label="{% trans "Aviso de cookies" %}" hidden>
+        <p class="rb-cookies-texto">{% trans "Usamos cookies do Google Analytics para medir, de forma agregada, como o Radar Brasil é usado. Eles só são ativados se você aceitar." %}
+            {% trans "DPO:" %} <a href="mailto:mutiraobrasil@fnp.org.br">mutiraobrasil@fnp.org.br</a></p>
+        <div class="rb-cookies-acoes">
+            <button type="button" class="rb-cookies-btn rb-cookies-btn--recusar" data-escolha="recusado">{% trans "Recusar" %}</button>
+            <button type="button" class="rb-cookies-btn" data-escolha="aceito">{% trans "Aceitar" %}</button>
+        </div>
+    </div>
+    <script>
+    (function () {
+        var aviso = document.getElementById('rb-cookies');
+        function ler() { try { return localStorage.getItem('rb-cookies'); } catch (e) { return null; } }
+        if (!ler()) aviso.hidden = false;
+        aviso.addEventListener('click', function (e) {
+            var botao = e.target.closest('[data-escolha]');
+            if (!botao) return;
+            try { localStorage.setItem('rb-cookies', botao.dataset.escolha); } catch (err) {}
+            aviso.hidden = true;
+            if (botao.dataset.escolha === 'aceito') window.rbCarregarGA();
+        });
+        // Revogar/rever o consentimento (LGPD art. 8, par. 5): apaga os cookies do GA e reabre o aviso
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('[data-rb-cookies-preferencias]')) return;
+            e.preventDefault();
+            var aceitou = ler() === 'aceito';
+            try { localStorage.removeItem('rb-cookies'); } catch (err) {}
+            document.cookie.split(';').forEach(function (c) {
+                var nome = c.split('=')[0].trim();
+                if (nome.indexOf('_ga') !== 0) return;
+                ['', '; domain=' + location.hostname].forEach(function (dominio) {
+                    document.cookie = nome + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + dominio;
+                });
+            });
+            if (aceitou) { location.reload(); return; }
+            aviso.hidden = false;
+        });
+    })();
+    </script>
+    {% endif %}
     <script src="{% static 'js/i18n.js' %}?v=2"></script>
     {% block extra_js %}{% endblock %}
 

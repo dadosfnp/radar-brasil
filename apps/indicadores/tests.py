@@ -230,12 +230,17 @@ class PaginasViewTest(TestCase):
             res = self.client.get(url)
             self.assertEqual(res.status_code, 200, f"url={url}")
 
-    def test_google_analytics_so_entra_com_id_configurado(self):
-        self.assertNotIn("googletagmanager", self.client.get("/sobre/").content.decode())
+    def test_google_analytics_so_carrega_com_id_e_depois_do_consentimento(self):
+        html = self.client.get("/sobre/").content.decode()
+        self.assertNotIn("googletagmanager", html)
+        self.assertNotIn('id="rb-cookies"', html)
         with override_settings(GA_MEASUREMENT_ID="G-TESTE123"):
             html = self.client.get("/sobre/").content.decode()
+        # LGPD: nada de <script src> do Google direto no HTML; so via rbCarregarGA() apos aceitar
+        self.assertNotIn('<script async src="https://www.googletagmanager.com', html)
         self.assertIn("gtag/js?id=G-TESTE123", html)
-        self.assertIn("gtag('config', 'G-TESTE123')", html)
+        self.assertIn('id="rb-cookies"', html)
+        self.assertIn("data-rb-cookies-preferencias", html)
 
     def test_sitemap_lista_paginas_publicas_e_todas_abrem(self):
         res = self.client.get("/sitemap.xml")
