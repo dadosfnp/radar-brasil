@@ -4,6 +4,17 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-03 (91a rodada)
+
+### feat: Google Analytics 4 em todas as páginas
+
+- Tag do GA4 (`gtag.js`) no `<head>` do `base.html`, então vale para todas as páginas, nos 3 idiomas
+- O ID vem da variável `GA_MEASUREMENT_ID` do `.env` (context processor `apps/municipios/context_processors.py`); vazia, a tag nem é renderizada, para o dev local e os testes não contarem como visita
+- **Depois do deploy:** adicionar `GA_MEASUREMENT_ID=G-...` no `.env` do droplet e rodar `docker compose up -d --force-recreate`
+- Teste novo: sem ID não há tag; com ID a tag aparece com o ID certo (62 testes)
+
+---
+
 ## 2026-12-03 (90a rodada)
 
 ### feat: sitemap.xml para o site aparecer no Google

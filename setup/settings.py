@@ -64,6 +64,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.municipios.context_processors.google_analytics",
             ],
         },
     },
@@ -118,6 +119,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Google Analytics 4 (ex.: G-XXXXXXXXXX). Vazio = sem rastreamento (dev local e testes)
+GA_MEASUREMENT_ID = os.getenv("GA_MEASUREMENT_ID", "").strip()
 
 # ── Headers de segurança ──────────────────────────────────────
 X_FRAME_OPTIONS = "DENY"
