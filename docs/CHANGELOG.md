@@ -4,6 +4,17 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-04 (93a rodada)
+
+### docs: CLAUDE.md com o estado de 2026-12-04 (Search Console, Analytics, DNS no Cloudflare)
+
+- Novo resumo de 2026-12-03/04: sitemap, Search Console (sitemap Processado, 8 páginas), Googlebot bloqueado com 403 pelo Cloudflare e liberado, Google Analytics 4 e aviso de cookies LGPD
+- Infraestrutura corrigida: o DNS do `fnp.org.br` está no Cloudflare (nameservers `angelina`/`leland.ns.cloudflare.com`), não em conta DigitalOcean; certificado do droplet renovando sozinho (válido até 2027-01-14)
+- Remoto da organização documentado como `prod` (não mais `nucleo`); remotos em `cbf5a30`; `base.css` v=29 na tabela de versões
+- `.gitignore`: `static/doc/Relatorio_Vers_6.pdf` (original de 94 MB do relatório, fica só local)
+
+---
+
 ## 2026-12-03 (92a rodada)
 
 ### feat: aviso de cookies (LGPD), Google Analytics só depois do aceite
