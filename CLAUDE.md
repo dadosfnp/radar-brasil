@@ -425,6 +425,7 @@ cd /opt/radar-brasil && git pull && docker compose build && docker compose up -d
 | Dominio | `https://radarbrasil.fnp.org.br` |
 | SSL | Let's Encrypt via certbot no droplet, renovacao automatica funcionando (conferido em 2026-12-04: valido ate 2027-01-14) |
 | CDN | **Cloudflare** na frente do dominio (confirmado em 2026-11-17 via headers HTTP: `Server: cloudflare`, `cf-cache-status`) |
+| Firewall | Cloud Firewall da DigitalOcean `FirewallSistemaFNP` (so no `fnp-web`), desde 2026-12-04: portas 80/443 aceitam **so as faixas do Cloudflare**, 22 (SSH) aberta, saida liberada. Vale para os 4 sistemas do droplet (Radar, sistemahomol, IFEM, Legislativo). **Todo dominio servido pelo `fnp-web` precisa estar com o proxy do Cloudflare ligado (nuvem laranja)**, senao fica inacessivel. Se o Cloudflare publicar faixas novas (cloudflare.com/ips), atualizar o firewall E o `deploy/nginx-radarbrasil.conf` (`geo` + `set_real_ip_from`). O nginx do Radar tambem recusa (444) conexao que nao venha do Cloudflare. Teste de renovacao `certbot renew --dry-run` passou com o firewall ativo |
 | DNS | **Cloudflare**, nao DigitalOcean (conferido em 2026-12-04): nameservers do `fnp.org.br` sao `angelina.ns.cloudflare.com`/`leland.ns.cloudflare.com`. Conta do Cloudflare de quem administra o dominio `fnp.org.br`, fora do nosso acesso: regras de seguranca/bots/cache de la valem pro Radar (ja bloquearam o Googlebot) e o painel de DNS da DigitalOcean **nao vale** |
 | Analytics | Google Analytics 4 `G-MSB84PHBGF`, via `GA_MEASUREMENT_ID` no `.env` do droplet, so apos consentimento |
 | Busca | Google Search Console, propriedade `https://radarbrasil.fnp.org.br/` |
@@ -799,7 +800,7 @@ Esses arquivos nao foram incorporados a nenhuma pagina e podem ser descartados o
 
 ### Pendencias
 
-- **Auditoria de seguranca 2026-12-04 (fora do codigo, ver CHANGELOG 94a):** aplicar o `deploy/nginx-radarbrasil.conf` novo no droplet (mesclando com o bloco 443 do certbot, `nginx -t` antes do reload); Cloud Firewall da DigitalOcean aceitando 80/443 so das faixas do Cloudflare; teto de orcamento/cota da chave Gemini no Google Cloud; cron do `limpar_assistente`; conferir quem edita as planilhas; Trusted Sources do Postgres; no Cloudflare (admin do `fnp.org.br`), SSL "Full (strict)"
+- **Auditoria de seguranca 2026-12-04 (fora do codigo, ver CHANGELOG 94a/96a):** FEITO nginx novo no droplet e firewall so-Cloudflare (2026-12-04). FALTA: teto de orcamento/cota da chave Gemini no Google Cloud; cron do `limpar_assistente`; conferir quem edita as planilhas; Trusted Sources do Postgres; no Cloudflare (admin do `fnp.org.br`), SSL "Full (strict)". Reinicio pendente do droplet (kernel/atualizacoes) derruba os 4 sistemas por minutos: combinar com os responsaveis
 
 Proximos passos:
 
