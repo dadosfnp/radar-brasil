@@ -278,11 +278,11 @@ class MultiSelect {
 
         this._optionsEl.innerHTML = visible.map(opt => {
             const checked = this.selected.has(opt);
-            const safeval = opt.replace(/"/g, "&quot;");
+            const safeval = _esc(opt);  // texto da planilha: nunca entra cru no HTML
             return `
               <label class="fc-ms-option ${checked ? "is-checked" : ""}" data-val="${safeval}">
                 <input type="checkbox" ${checked ? "checked" : ""}>
-                <span>${opt}</span>
+                <span>${safeval}</span>
               </label>`;
         }).join("");
 
@@ -672,7 +672,8 @@ function renderPaginacao() {
 function _esc(s) {
     if (!s) return "—";
     return String(s)
-        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 // ══════════════════════════════════════════════════════════════

@@ -1,4 +1,5 @@
 import unicodedata
+from urllib.parse import urlsplit
 
 from apps.indicadores.models import RegistroFicha, RegistroParametro
 from apps.indicadores.services.painel_multinivel import ORDEM_CRITERIOS, _EN_CRITERIO, _ES_CRITERIO
@@ -98,6 +99,18 @@ _LINK_MAP = {
     "orgao_responsavel": "link_orgao",
     "arcabouco_normativo": "link_arcabouco",
 }
+
+
+def link_seguro(url: str) -> bool:
+    """Link vindo da planilha so vira <a href> se for http(s) com dominio e sem caracteres
+    que fecham o atributo HTML (aspas, <, >, espaco). Barra `javascript:` e similares."""
+    if any(c in url for c in "\"'<> \t\r\n"):
+        return False
+    try:
+        partes = urlsplit(url)
+    except ValueError:
+        return False
+    return partes.scheme in ("http", "https") and bool(partes.netloc)
 
 
 def _normalizar(texto: str) -> str:
@@ -229,7 +242,7 @@ def get_ficha(estrutura: str, lang: str = "pt") -> dict:
 
     def _safe_link(val: str):
         v = str(val).strip()
-        return v if v not in invalid and v.startswith("http") else None
+        return v if v not in invalid and link_seguro(v) else None
 
     resultado = {
         "estrutura": estrutura,

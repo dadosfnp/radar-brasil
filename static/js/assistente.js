@@ -160,7 +160,12 @@
         if (!texto || ocupado) return;
         ocupado = true;
         enviar.disabled = true;
-        var historico = conversa.slice(-6).map(function (m) { return { papel: m.papel, texto: m.texto }; });
+        /* Turno do assistente vai so com id + assinatura: o servidor usa o texto gravado no banco */
+        var historico = conversa.slice(-6).map(function (m) {
+            return m.papel === 'assistente'
+                ? { papel: m.papel, id: m.id, assinatura: m.assinatura }
+                : { papel: m.papel, texto: m.texto };
+        });
         conversa.push({ papel: 'usuario', texto: texto });
         salvar();
         adicionar(conversa[conversa.length - 1]);
@@ -179,7 +184,7 @@
             .then(function (r) { return r.json().catch(function () { return {}; }); })
             .then(function (dados) {
                 if (dados.resposta) {
-                    conversa.push({ papel: 'assistente', id: dados.id, texto: dados.resposta, fontes: dados.fontes || [] });
+                    conversa.push({ papel: 'assistente', id: dados.id, assinatura: dados.assinatura, texto: dados.resposta, fontes: dados.fontes || [] });
                     salvar();
                     adicionar(conversa[conversa.length - 1]);
                 } else {
@@ -203,7 +208,7 @@
         fetch(raiz.dataset.urlAvaliar, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-            body: JSON.stringify({ id: id, util: util })
+            body: JSON.stringify({ id: id, util: util, assinatura: msg && msg.assinatura })
         }).then(function (r) {
             if (!r.ok || !msg) return;
             msg.util = util;

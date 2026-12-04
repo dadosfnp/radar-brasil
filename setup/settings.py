@@ -2,6 +2,7 @@ from pathlib import Path
 import os
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -38,6 +39,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
@@ -64,6 +66,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "django.template.context_processors.csp",
                 "apps.municipios.context_processors.google_analytics",
             ],
         },
@@ -126,8 +129,46 @@ GA_MEASUREMENT_ID = os.getenv("GA_MEASUREMENT_ID", "").strip()
 # ── Headers de segurança ──────────────────────────────────────
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_BROWSER_XSS_FILTER = True
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+# Content Security Policy (nativa do Django 6): segunda barreira contra XSS. Script inline
+# so roda com o nonce da requisicao (nonce="{{ csp_nonce }}" no <script>). Ao incluir uma
+# biblioteca/servico externo novo, liberar a origem aqui, senao o navegador bloqueia.
+# ponytail: style-src precisa de 'unsafe-inline' (atributos style= no HTML gerado pelo JS e
+# pelo Leaflet/Plotly); tirar so se um dia o CSS inline sair do JS.
+SECURE_CSP = {
+    "default-src": [CSP.SELF],
+    "script-src": [
+        CSP.SELF,
+        CSP.NONCE,
+        "https://unpkg.com",
+        "https://cdn.plot.ly",
+        "https://cdnjs.cloudflare.com",
+        "https://www.googletagmanager.com",
+    ],
+    "style-src": [CSP.SELF, CSP.UNSAFE_INLINE, "https://unpkg.com", "https://fonts.googleapis.com"],
+    "font-src": [CSP.SELF, "data:", "https://fonts.gstatic.com"],
+    "img-src": [
+        CSP.SELF,
+        "data:",
+        "blob:",
+        "https://unpkg.com",
+        "https://*.google-analytics.com",
+        "https://*.googletagmanager.com",
+    ],
+    "connect-src": [
+        CSP.SELF,
+        "https://cdn.jsdelivr.net",
+        "https://*.google-analytics.com",
+        "https://*.analytics.google.com",
+        "https://*.googletagmanager.com",
+    ],
+    "frame-src": [CSP.SELF],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+}
 
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True

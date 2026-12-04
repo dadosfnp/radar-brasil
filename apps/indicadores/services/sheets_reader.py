@@ -11,7 +11,6 @@ import unicodedata
 
 import gspread
 import pandas as pd
-from oauth2client.service_account import ServiceAccountCredentials
 
 CREDS_PATH = ".secrets/fnp-radar-sheets.json"
 
@@ -184,17 +183,16 @@ def _normalizar(texto: str) -> str:
     )
 
 
+# So leitura de planilhas: o sync nunca escreve nem precisa do Drive (antes pedia acesso
+# total ao Drive da conta de servico; reduzido na auditoria de seguranca de 2026-12-04).
+_ESCOPOS = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
+
+
 def _get_client():
-    scope = [
-        "https://spreadsheets.google.com/feeds",
-        "https://www.googleapis.com/auth/drive",
-    ]
     creds_json = os.getenv("GOOGLE_SHEETS_CREDS_JSON")
     if creds_json:
-        creds = ServiceAccountCredentials.from_json_keyfile_dict(json.loads(creds_json), scope)
-    else:
-        creds = ServiceAccountCredentials.from_json_keyfile_name(CREDS_PATH, scope)
-    return gspread.authorize(creds)
+        return gspread.service_account_from_dict(json.loads(creds_json), scopes=_ESCOPOS)
+    return gspread.service_account(filename=CREDS_PATH, scopes=_ESCOPOS)
 
 
 def _ler(cfg: dict, worksheet_name: str = "dados") -> pd.DataFrame:

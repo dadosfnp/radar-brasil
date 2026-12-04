@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block extra_js %}
-  <script>
+  <script nonce="{{ csp_nonce }}">
     /* URLs resolvidas pelo Django (manifest com hash em produção) — o JS não pode
        montar o caminho "na mão", senão quebra com CompressedManifestStaticFilesStorage */
     window.EIXO_IMAGENS = {

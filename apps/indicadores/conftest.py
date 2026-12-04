@@ -14,14 +14,7 @@ def mock_google_sheets():
     mock_client.open_by_key.return_value = mock_spreadsheet
 
     with (
-        patch(
-            "oauth2client.service_account.ServiceAccountCredentials.from_json_keyfile_name",
-            return_value=MagicMock(),
-        ),
-        patch(
-            "oauth2client.service_account.ServiceAccountCredentials.from_json_keyfile_dict",
-            return_value=MagicMock(),
-        ),
-        patch("gspread.authorize", return_value=mock_client),
+        patch("gspread.service_account", return_value=mock_client),
+        patch("gspread.service_account_from_dict", return_value=mock_client),
     ):
         yield
