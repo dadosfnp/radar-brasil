@@ -4,6 +4,18 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-04 (97a rodada)
+
+### docs: itens de segurança fora do código concluídos
+
+- Chave do Gemini confirmada no plano gratuito (sem cobrança: abuso só esgota a cota, sem custo)
+- Cron diário do `limpar_assistente` no droplet (06:00 UTC = 03:00 Brasília, log em `/var/log/radar-limpar-assistente.log`); simulação conferida (0 registros com mais de 90 dias)
+- Editores das planilhas revisados; Trusted Sources do banco conferidas (`fnp-web`, `Sistema-FNP` e um IP externo a confirmar com o time do Sistema FNP)
+- Pedido ao administrador do Cloudflare para conferir/ajustar o modo SSL para "Full (strict)"
+- `CLAUDE.md`: pendências da auditoria atualizadas
+
+---
+
 ## 2026-12-04 (96a rodada)
 
 ### fix: ponto e vírgula duplicado no nginx
