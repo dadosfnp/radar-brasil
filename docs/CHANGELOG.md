@@ -4,6 +4,16 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-04 (95a rodada)
+
+### chore: nginx do repositório igual ao do droplet (com os blocos do certbot)
+
+- `deploy/nginx-radarbrasil.conf` passa a ser cópia fiel de `/etc/nginx/sites-available/radarbrasil` (bloco 443 e redirect 80→443 do certbot) com as proteções da 94a rodada, para instalar com `cp` + `nginx -t` em vez de mesclar à mão
+- Removido o `location` do `acme-challenge` (desnecessário: o certbot `--nginx` cuida da validação no bloco da porta 80, que não tem o bloqueio)
+- Conferido que os 4 sistemas do droplet (Radar, sistemahomol, ifem, legislativo) passam pelo Cloudflare, então fechar o firewall do droplet para as faixas do Cloudflare não derruba nenhum deles
+
+---
+
 ## 2026-12-04 (94a rodada)
 
 ### fix: correções da auditoria de segurança (agente `seguranca-fnp`)
