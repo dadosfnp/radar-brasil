@@ -95,8 +95,8 @@ function _renderSuggestions(query) {
     if (!items.length || !query) { _hideSuggestions(); return; }
     _munSugActive = -1;
     _munSugEl.innerHTML = items.map(s =>
-        `<div class="mg-mun-suggestion-item" data-mun="${s.municipio}">
-            ${s.municipio}<span class="mg-mun-suggestion-uf">— ${s.uf}</span>
+        `<div class="mg-mun-suggestion-item" data-mun="${_esc(s.municipio)}">
+            ${_esc(s.municipio)}<span class="mg-mun-suggestion-uf">— ${_esc(s.uf)}</span>
         </div>`
     ).join('');
     _munSugEl.style.display = 'block';
@@ -364,13 +364,20 @@ const _IC = {
     regiao: _svgIcon('<circle cx="12" cy="12" r="10"/><polyline points="2 12 12 12 17 17"/>'),
 };
 
+// Texto vindo das planilhas (via API): sempre escapado antes de entrar em innerHTML/popup
+function _esc(s) {
+    return String(s ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 function _fmtValor(est) {
     if (!est || est <= 0) return "—";
     return `R$ ${Number(est).toLocaleString("pt-BR")}`;
 }
 
 function buildPopup(p) {
-    const fmt = v => (v && v !== "nan") ? v : "—";
+    const fmt = v => (v && v !== "nan") ? _esc(v) : "—";
 
     const t = RBi18n.t;
     if (!p.tem_financiamento) {
@@ -413,8 +420,8 @@ function buildPopup(p) {
     const progsHtml = programas.map((prog, i) => {
         const pct = Math.min(Number(prog.percentual) || 0, 100);
         const nome = (prog.empreendimento && prog.empreendimento !== "nan")
-            ? prog.empreendimento : "—";
-        const estagio = (prog.estagio && prog.estagio !== "nan") ? prog.estagio : "";
+            ? _esc(prog.empreendimento) : "—";
+        const estagio = (prog.estagio && prog.estagio !== "nan") ? _esc(prog.estagio) : "";
         return `
         <div class="mg-popup-prog-item${i > 0 ? " mg-popup-prog-item--sep" : ""}">
           <div class="mg-popup-prog-name">${nome}</div>

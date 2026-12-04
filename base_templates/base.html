@@ -40,7 +40,7 @@
     {% block extra_head %}{% endblock %}
     {% if GA_MEASUREMENT_ID %}
     {# LGPD: o Google Analytics so carrega depois que o visitante aceita o aviso de cookies #}
-    <script>
+    <script nonce="{{ csp_nonce }}">
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       window.rbCarregarGA = function () {
@@ -247,7 +247,7 @@
             <button type="button" class="rb-cookies-btn" data-escolha="aceito">{% trans "Aceitar" %}</button>
         </div>
     </div>
-    <script>
+    <script nonce="{{ csp_nonce }}">
     (function () {
         var aviso = document.getElementById('rb-cookies');
         function ler() { try { return localStorage.getItem('rb-cookies'); } catch (e) { return null; } }
@@ -282,9 +282,9 @@
     {% block extra_js %}{% endblock %}
 
     {% include "assistente/_widget.html" %}
-    <script src="{% static 'js/assistente.js' %}?v=5"></script>
+    <script src="{% static 'js/assistente.js' %}?v=6"></script>
 
-    <script>
+    <script nonce="{{ csp_nonce }}">
         (function () {
             var btn = document.getElementById('rb-hamburger');
             var nav = document.getElementById('rb-main-nav');

@@ -4,6 +4,27 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-04 (94a rodada)
+
+### fix: correções da auditoria de segurança (agente `seguranca-fnp`)
+
+Auditoria completa (ataque + defesa) com o agente `seguranca-fnp` do repositório `dadosfnp/agentes-fnp`: nenhum achado crítico ou alto, 5 médios e 4 baixos, todos tratados abaixo (do mais grave ao mais leve).
+
+- **Origem acessível sem passar pelo Cloudflare** (`deploy/nginx-radarbrasil.conf`): nginx só atende conexões vindas das faixas de IP do Cloudflare (as demais são fechadas com 444, exceto o `acme-challenge` do certbot), recupera o IP real do visitante via `CF-Connecting-IP` (`real_ip`) e deixa de anunciar a versão (`server_tokens off`). Falta aplicar no droplet e fechar também no firewall da DigitalOcean
+- **`CLAUDE.md` público expondo infraestrutura**: IP do droplet, usuário SSH e autenticação dos remotos movidos para `CLAUDE.local.md` (no `.gitignore`)
+- **Limites do assistente burláveis com pedidos simultâneos** (`apps/assistente/views.py`): a vaga é reservada no banco antes de chamar o Gemini, então pedidos simultâneos se enxergam e não passam do limite juntos; com o `real_ip` do nginx, o limite por IP passa a ser por visitante (antes era por nó do Cloudflare). Novo `limit_req` no nginx para `/assistente/api/` e log de aviso quando o limite é atingido (só o início do hash do IP)
+- **XSS armazenado a partir das planilhas**: textos escapados antes de entrar no HTML em `mapa-georreferenciado.js` (sugestões e popup), `financiamento-climatico.js` (opções dos filtros) e `avaliacao-painel.js` (links da ficha); backend valida link com `urllib.parse` (`link_seguro()`: só http/https com domínio e sem aspas/`<>`/espaço) em vez de `startswith("http")`. Conferido com Playwright injetando `<img onerror>` em todas as respostas das APIs: 0 elementos injetados (antes: 6 no Mapa, 91 no Financiamento, 2 atributos `onmouseover` na ficha)
+- **Dependências com CVEs** (67 avisos em 9 pacotes): Django 6.0.11, certifi, cryptography, httplib2, idna, oauthlib, pyasn1, sqlparse e urllib3 atualizados; `pip-audit` sem achados e agora roda no CI. `oauth2client` (descontinuado) removido: `sheets_reader` usa `gspread.service_account*` com escopo só `spreadsheets.readonly` (antes: acesso total ao Drive); leitura real conferida (Fichas, Financiamento, Mapa PT/EN e CALCULO)
+- **`/admin/` sem limite de tentativas**: `limit_req` no nginx para `/admin/login/` (5/min por IP)
+- **Sem CSP e CDN sem SRI**: CSP nativa do Django 6 (`SECURE_CSP` em `settings.py`), scripts inline com `nonce`; `integrity`/`crossorigin` nos scripts e CSS de unpkg, cdnjs e plot.ly. Conferido com Playwright em todas as páginas nos 3 idiomas: zero violações, mapas, gráficos e GA funcionando
+- **Histórico do assistente forjável**: cada resposta sai assinada (HMAC); turnos "assistente" do histórico só entram com assinatura válida e com o texto do banco, nunca o do cliente
+- **Voto 👍/👎 em resposta dos outros**: o voto exige a assinatura da resposta (antes bastava o mesmo hash de IP, compartilhado por quem caía no mesmo nó do Cloudflare)
+- Hardening: `Permissions-Policy` e `nosniff` nos estáticos (nginx), GitHub Actions fixadas por SHA, `SECURE_BROWSER_XSS_FILTER` removido (sem efeito nos navegadores atuais)
+- Cache-busters: `avaliacao-painel.js` v=8, `financiamento-climatico.js` v=6, `mapa-georreferenciado.js` v=12, `assistente.js` v=6
+- Testes: 65 (novos: pedido simultâneo no limite, link da planilha, histórico forjado, voto sem assinatura)
+
+---
+
 ## 2026-12-04 (93a rodada)
 
 ### docs: CLAUDE.md com o estado de 2026-12-04 (Search Console, Analytics, DNS no Cloudflare)

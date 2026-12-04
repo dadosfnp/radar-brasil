@@ -174,6 +174,25 @@ class AvaliacaoAPITest(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {"campos": []})
 
+    def test_link_da_planilha_so_passa_se_for_http_sem_quebrar_o_atributo(self):
+        """Seguranca (auditoria 2026-12-04): links da planilha viram href no JS."""
+        from apps.indicadores.models import RegistroFicha
+        from apps.indicadores.services.avaliacao_painel import get_ficha, link_seguro
+
+        self.assertTrue(link_seguro("https://www.gov.br/mma/pt-br?a=1&b=2"))
+        for ruim in (
+            'http://x" onmouseover="alert(1)',
+            "javascript:alert(1)",
+            "http://",
+            "httpx://a.b",
+            "http://a.b/<script>",
+        ):
+            self.assertFalse(link_seguro(ruim), ruim)
+        RegistroFicha.objects.create(
+            lang="pt", estrutura="E", eixo="governanca", link_eixo='http://x" onclick="1'
+        )
+        self.assertIsNone(get_ficha("E")["link_eixo"])
+
 
 class MapaAPITest(TestCase):
     def setUp(self):

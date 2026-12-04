@@ -87,7 +87,7 @@ O projeto tem **dois remotos**:
 git push origin main
 git push prod main
 ```
-Depois, no droplet (`ssh root@142.93.205.222`):
+Depois, no droplet (`ssh fnp-web`, ver `CLAUDE.local.md`):
 ```bash
 cd /opt/radar-brasil && git pull && docker compose build && docker compose up -d
 ```
@@ -247,7 +247,9 @@ Design: Glassmorphism com `backdrop-filter`, cards translúcidos, fundo `#bdd6e0
 - JS vanilla, sem build, sem bundler — um arquivo por página em `static/js/`
 - Constantes e dados no topo do arquivo
 - `i18n.js` carregado globalmente em `base.html`
-- Segurança de hyperlinks: backend valida `url.startswith("http")` antes de retornar; frontend só renderiza `<a>` quando `c.url` é truthy
+- Segurança de hyperlinks: backend valida com `link_seguro()` (`avaliacao_painel.py`: http/https com domínio, sem aspas/`<>`/espaço) antes de retornar; frontend só renderiza `<a>` quando `c.url` é truthy e escapa o `href`
+- **Texto vindo das APIs (planilhas) nunca entra cru em `innerHTML`/popup:** usar o escape do próprio arquivo (`escHtml` no Componentes, `_esc` no Mapa e no Financiamento). Achado da auditoria de 2026-12-04
+- **CSP ativa (`SECURE_CSP` em `settings.py`, 2026-12-04):** todo `<script>` inline precisa de `nonce="{{ csp_nonce }}"`, sem `onclick=` e afins no HTML; biblioteca ou serviço externo novo (CDN, fonte, API) precisa ter a origem liberada em `SECURE_CSP`, senão o navegador bloqueia. Script de CDN sempre com `integrity`+`crossorigin`
 
 ---
 
@@ -280,7 +282,7 @@ bugfix/nome   ↗           ↓
                     push origin main + push prod main
                            ↓
                   DigitalOcean fnp-web (produção)
-                  SSH: root@142.93.205.222
+                  SSH: fnp-web (CLAUDE.local.md)
                   App: /opt/radar-brasil/
                   docker compose up -d
 ```
@@ -335,7 +337,7 @@ Padrão: **Conventional Commits**, descrições em **português**
 | `browser-testing-with-devtools` | Conferir layout real antes de commitar CSS (historicamente feito com Playwright). Exige o MCP chrome-devtools configurado |
 | `git-workflow-and-versioning` | Branch a partir de `next`, CHANGELOG no mesmo commit, push em `origin` **e** `prod` |
 | `code-review-and-quality` / `ponytail-review` | Antes do merge `next` → `main` |
-| `security-and-hardening` | Ao mexer em `sync_sheets_db`/`sheets_reader` (credenciais da service account) ou em links vindos das planilhas (validação `startswith("http")`) |
+| `security-and-hardening` | Ao mexer em `sync_sheets_db`/`sheets_reader` (credenciais da service account) ou em links vindos das planilhas (validação `link_seguro()`) |
 | `performance-optimization` | Imagens de `static/img/` (fotos da Metodologia/Sobre têm 4 a 9 MB cada) |
 | `shipping-and-launch` | Deploy no droplet: `build` obrigatório para estáticos, `compilemessages` após mudar `.po`, `sync_sheets_db` após fix em leitura de dados |
 | `graphify` | Perguntas de arquitetura: grafo em `graphify-out/` (não versionado). Atualizar com `/graphify . --update` |
@@ -394,28 +396,13 @@ Durante o proprio deploy, `financiamento [pt]` quebrou em producao (`value too l
 | `origin` (brunofnp) | `cbf5a30` | `cbf5a30` |
 | `prod` (dadosfnp) | `cbf5a30` | `cbf5a30` |
 
-> `main` e `next` identicos nos dois remotos, sem commits pendentes de push. **Atualizado em 2026-11-24:** o remoto da organizacao se chama `prod` no `.git/config` local (registros antigos que citam `nucleo` se referem a este mesmo remoto). Para listar remotos use `git remote` sem `-v`: as URLs tem PAT embutido.
+> `main` e `next` identicos nos dois remotos, sem commits pendentes de push. **Atualizado em 2026-11-24:** o remoto da organizacao se chama `prod` no `.git/config` local (registros antigos que citam `nucleo` se referem a este mesmo remoto). Para listar remotos use `git remote` sem `-v`.
 
 **Tags de backup criadas antes do merge (2026-11-17):** `backup-main-2026-11-17` (aponta pro `9d39b38`, a producao antes desta reestruturacao) publicada em `origin` e `nucleo`; `backup-next-2026-11-17` (aponta pro `342833f`, o `next` do `origin` antes do merge, com o fallback do Gemini que ainda nao estava no `nucleo`) publicada so em `origin`. Ver secao "Backup antes de merge/deploy em producao" para o procedimento.
 
-### Git — autenticacao configurada
+### Git e SSH: dados de acesso
 
-Remotos com PAT no `.git/config` (config apenas local, nao versionada). Desde 2026-10-19 sao **dois tokens diferentes**, ambos classic com escopos `repo` + `workflow` (sem `workflow` o GitHub recusa push que altere `.github/workflows/ci.yml`):
-- `origin`: token da conta **brunofnp** (o repo `brunofnp/radar-brasil` e privado; token de outra conta responde "Repository not found")
-- `prod`: token da conta **dadosfnp**
-
-Remoto extra `pessoal` (`devBrunoMarra/radar-brasil`) existe no config local, sem uso no fluxo.
-
-### SSH — alias configurado
-
-`~/.ssh/config` com alias `fnp-web`:
-```
-Host fnp-web
-    HostName 142.93.205.222
-    User root
-    IdentityFile ~/.ssh/id_ed25519_fnp_web
-```
-Claude nao consegue SSH no droplet diretamente — o usuario deve rodar os comandos de deploy no proprio terminal.
+IP do droplet, usuario SSH, alias `fnp-web` e autenticacao dos remotos ficam em `CLAUDE.local.md` (fora do Git, carregado automaticamente pelo Claude Code). **Nunca** colocar IP, usuario de SSH ou detalhes de credencial neste arquivo: ele e publico no repositorio da organizacao (achado da auditoria `seguranca-fnp` de 2026-12-04).
 
 ### Droplet — estado atual
 
@@ -432,7 +419,7 @@ cd /opt/radar-brasil && git pull && docker compose build && docker compose up -d
 
 | Item | Valor |
 |---|---|
-| Droplet | `fnp-web` — Ubuntu 24.04 — `root@142.93.205.222` |
+| Droplet | `fnp-web` — Ubuntu 24.04 (acesso em `CLAUDE.local.md`) |
 | App dir | `/opt/radar-brasil/` |
 | Porta interna | `127.0.0.1:8005` |
 | Dominio | `https://radarbrasil.fnp.org.br` |
@@ -455,7 +442,7 @@ git push prod main
 git branch -f next main
 git push origin next --force-with-lease
 
-# Droplet (SSH root@142.93.205.222)
+# Droplet (ssh fnp-web)
 cd /opt/radar-brasil && git pull && docker compose build && docker compose up -d
 ```
 
@@ -795,22 +782,24 @@ Esses arquivos nao foram incorporados a nenhuma pagina e podem ser descartados o
 | `metodologia.css` | v=55 |
 | `sobre.css` | v=27 |
 | `avaliacao-painel.css` | v=17 |
-| `avaliacao-painel.js` | v=7 |
+| `avaliacao-painel.js` | v=8 |
 | `painel-multinivel.css` | v=24 |
 | `painel-multinivel.js` | v=13 |
 | `mapa-georreferenciado.css` | v=14 |
-| `mapa-georreferenciado.js` | v=7 |
+| `mapa-georreferenciado.js` | v=12 |
 | `financiamento-climatico.css` | v=5 |
-| `financiamento-climatico.js` | v=5 |
+| `financiamento-climatico.js` | v=6 |
 | `nota-pais.css` | v=14 |
 | `nota-pais.js` | v=2 (ganhou cache-buster em 2026-11-17; badge/mapa em 3 idiomas em 2026-11-18) |
 | `linha-do-tempo.css` | v=1 |
 | `components.css` | v=3 |
 | `assistente.css` | v=6 |
-| `assistente.js` | v=5 |
+| `assistente.js` | v=6 |
 | `i18n.js` | v=2 (ganhou cache-buster em 2026-11-17; DICT.es em 2026-11-18) |
 
 ### Pendencias
+
+- **Auditoria de seguranca 2026-12-04 (fora do codigo, ver CHANGELOG 94a):** aplicar o `deploy/nginx-radarbrasil.conf` novo no droplet (mesclando com o bloco 443 do certbot, `nginx -t` antes do reload); Cloud Firewall da DigitalOcean aceitando 80/443 so das faixas do Cloudflare; teto de orcamento/cota da chave Gemini no Google Cloud; cron do `limpar_assistente`; conferir quem edita as planilhas; Trusted Sources do Postgres; no Cloudflare (admin do `fnp.org.br`), SSL "Full (strict)"
 
 Proximos passos:
 
@@ -819,11 +808,8 @@ Proximos passos:
 
 - **Mapa Georreferenciado sem espanhol:** Fichas, Parametros e Financiamento Climatico ja tem ES de verdade (via Gemini); so o Mapa continua PT/EN (planilha EN mantida a mao, sem tradutor automatico) — `_lang_sem_es()` cai pro ingles em "es" pra esse dataset especifico, nunca devolve vazio. Migrar o Mapa pro mesmo padrao de traducao automatica fica pra uma proxima sessao, se fizer sentido
 - **Gemini free tier — cota compartilhada entre dev local e producao (achado e combinado em 2026-11-18):** dev local e o Assistente em producao usam a mesma conta/chave Gemini (usuario nao tem conta separada, decidiu nao criar uma so pra isso). Uma rodada de traducao em lote pesada local pode esgotar a cota (20 req/dia por modelo) que a producao tambem usa — foi exatamente o que derrubou o Assistente por algumas horas nesta sessao (ver "Incidente" na secao do Assistente; resolvido no mesmo dia). **Combinado: avisar antes de rodar qualquer traducao em lote grande via Gemini neste projeto daqui pra frente** (ver memoria de sessao)
-- **SEGURANCA (urgente):** os dois PATs do GitHub (`ghp_...`) apareceram em texto aberto numa saida de terminal colada no chat em 2026-10-20. Revogar nas contas brunofnp e dadosfnp, gerar novos (`repo` + `workflow`; `origin` = brunofnp, `prod` = dadosfnp) e limpar o historico do PowerShell
 
-- **SEGURANCA (urgente):** chave privada da service account do Google Sheets (`radar-brasil-sheets@robust-charge-494120-s3`, key id `f40019d3`) esta no historico do repo **publico** `prod` (commit `5eecb76`, arquivo `.secrests/fnp-radar-sheets.json.json`). Apagar a chave no GCP, gerar outra para o `.env` do droplet, reduzir escopo para leitura; reescrever historico so com autorizacao
 - **Assistente:** decisao da gerencia sobre o plano pago (apresentacao feita em 2026-10-19; documentos atualizados em 2026-10-20 com 51 mil tokens/pergunta: opcao C US$ 214 piloto, US$ 888 / R$ 4.794 meta; geradores no scratchpad da sessao: `planilha_ia.py`, `doc/gerar.js`, `doc/apresentacao.js`); plano gratuito oscila (503 de alta demanda) e e lento: so o pago resolve; melhorias opcionais oferecidas e nao feitas: aviso de espera apos ~10s e mensagem de erro 'alta demanda'; `createsuperuser` no droplet; cron do `limpar_assistente` (confirmar 90 dias com o DPO); especialistas definirem 20 a 30 perguntas para o `golden_set.json`
-- **XSS armazenado (baixo risco, dados vem das planilhas internas):** `avaliacao-painel.js`, `financiamento-climatico.js` e `mapa-georreferenciado.js` montam HTML com texto das planilhas sem escapar
 
 - **Fact Sheet (Sobre):** usuario vai trazer novas alteracoes na proxima sessao
 - **Auditoria ponytail (nao aplicada, aguardando decisao):** decorador `@_api` para os 9 try/except das views, helper do dict de filtros do financiamento, `TemplateView` para as 8 views que so renderizam, trocar `oauth2client` (descontinuado) por `gspread.service_account_from_dict` (testar `sync_sheets_db` de verdade antes de subir), apagar `apps/municipios/templates/municipios/home.html` (orfao) e os `admin.py` vazios

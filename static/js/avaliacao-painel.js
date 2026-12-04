@@ -731,7 +731,7 @@ async function abrirFicha(estrutura) {
 
         // Título vira hiperlink quando a ficha tem Link_eixo
         if (data.link_eixo) {
-            modalTitle.innerHTML = `<a href="${data.link_eixo}" target="_blank" rel="noopener noreferrer">${escHtml(estrutura)}</a>`;
+            modalTitle.innerHTML = `<a href="${escHtml(data.link_eixo)}" target="_blank" rel="noopener noreferrer">${escHtml(estrutura)}</a>`;
         } else {
             modalTitle.textContent = estrutura;
         }
@@ -746,7 +746,7 @@ async function abrirFicha(estrutura) {
             const div = document.createElement("div");
             div.className = "ap-ficha-campo";
             const valorHtml = c.url
-                ? `<a href="${c.url}" target="_blank" rel="noopener noreferrer">${escHtml(c.valor)}</a>`
+                ? `<a href="${escHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escHtml(c.valor)}</a>`
                 : escHtml(c.valor).replace(/\n/g, "<br>");
             div.innerHTML = `
                 <div class="ap-ficha-campo-label">${escHtml(RBi18n.t(c.label))}</div>
@@ -769,7 +769,8 @@ function escHtml(str) {
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }
 
 // ── Inicialização ─────────────────────────────────────────────

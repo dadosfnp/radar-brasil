@@ -788,7 +788,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ csp_nonce }}">
 /* Carrega iframe do PDF via data-pdf para evitar problemas de encoding no src */
 (function () {
     var iframes = document.querySelectorAll('iframe[data-pdf]');
@@ -798,7 +798,7 @@
     });
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

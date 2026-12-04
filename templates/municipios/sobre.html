@@ -515,7 +515,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
