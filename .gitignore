@@ -75,3 +75,6 @@ $RECYCLE.BIN/
 
 # ── GRAPHIFY (grafo de conhecimento local) ───────────────────────
 graphify-out/
+
+# Original do relatorio (94 MB); o site usa a versao otimizada radar-brasil-panorama-...-2025.pdf
+static/doc/Relatorio_Vers_6.pdf

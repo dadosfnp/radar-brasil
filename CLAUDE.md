@@ -1,7 +1,7 @@
 # CLAUDE.md — Contexto do Projeto Radar Brasil
 
 > Arquivo de contexto para sessões com Claude Code. Atualizado ao final de cada expediente.
-> Última atualização: 2026-11-20 (fim do expediente)
+> Última atualização: 2026-12-04
 
 ---
 
@@ -99,7 +99,7 @@ cd /opt/radar-brasil && git pull && docker compose build && docker compose up -d
 **Regra:** antes de mesclar uma branch grande em `next`/`main` e subir pro droplet, criar tags de backup apontando pro estado atual de `main` e `next` nos dois remotos — assim dá pra reverter exatamente pro que estava em produção se algo der errado depois do deploy.
 
 ```powershell
-# 1. Conferir o commit atual de cada remoto/branch (git remote -v mostra "prod" como "nucleo" localmente neste repo)
+# 1. Conferir o commit atual de cada remoto/branch
 git fetch origin; git fetch prod
 git rev-parse origin/main prod/main origin/next prod/next
 
@@ -349,11 +349,22 @@ Particularidades que um agente precisa saber (detalhes nas seções acima):
 
 ---
 
-## Estado Atual do Projeto (2026-11-20)
+## Estado Atual do Projeto (2026-12-04)
 
-### Branch atual: `main` (local e os dois remotos identicos no commit `60c13b4`, deploy ja feito no droplet)
+### Branch atual: `main` (local e os dois remotos identicos no commit `cbf5a30`, deploy ja feito no droplet)
 
-**Resumo do dia (2026-11-20) — 6 ajustes pedidos pelo usuario, todos publicados e deployados em producao:**
+**Resumo de 2026-12-03/04: site no Google (Search Console), Google Analytics e aviso de cookies, tudo em producao:**
+1. `/sitemap.xml` (8 paginas publicas, `apps/municipios/sitemaps.py`), `robots.txt` apontando pra ele e bloqueando rotas tecnicas, titulo da Landing "Radar Brasil - Federalismo Climático" (90a rodada)
+2. Google Search Console: propriedade de prefixo de URL `https://radarbrasil.fnp.org.br/`, verificada por arquivo HTML servido por rota Django (`/google493b9d733f25258b.html` em `setup/urls.py`, **nao remover** ou o site perde a verificacao). Sitemap **Processado, 8 paginas** em 2026-12-04, indexacao solicitada; relatorio de Paginas ainda "em processamento"
+3. **Googlebot bloqueado com 403 pelo Cloudflare** (achado 2026-12-03): o teste ao vivo do Search Console (`Google-InspectionTool`) passava, mas o rastreamento real falhava e nem chegava ao nginx. Liberado em 2026-12-04 por quem administra o Cloudflare do `fnp.org.br` (conta fora do nosso alcance, ver "Infraestrutura de producao"). **Teste ao vivo passando nao prova nada**: conferir sempre o status do sitemap e a aba "Indice do Google"
+4. Google Analytics 4 (91a rodada): ID `G-MSB84PHBGF`, conta/propriedade "Radar Brasil" no Analytics da FNP. Vem da variavel `GA_MEASUREMENT_ID` do `.env` (ja configurada no droplet); vazia em dev/testes = sem tag. Context processor `apps/municipios/context_processors.py`
+5. Aviso de cookies LGPD (92a rodada): o `gtag.js` so carrega depois de "Aceitar" (`window.rbCarregarGA()` no `base.html`); escolha em `localStorage` (`rb-cookies`); "Preferencias de cookies" no rodape e no rodape do assistente apaga os cookies `_ga*` e reabre o aviso; cookie do GA restrito ao host (`cookie_domain`). O Analytics so conta quem aceita (numeros menores que o trafego real, esperado)
+
+**Historico 2026-11-23/24 (ver CHANGELOG 88a/89a):** niveis do Painel/Landing passaram a vir da aba CALCULO da planilha (`NotaCalculada`, `sync_sheets_db --sheet calculo`); relatorio "Panorama do Federalismo Climatico Brasileiro" na Landing (PDF otimizado de 4,2 MB; o original `static/doc/Relatorio_Vers_6.pdf`, 94 MB, fica so local e esta no `.gitignore`).
+
+**Resumo de 2026-11-20:**
+
+6 ajustes pedidos pelo usuario, todos publicados e deployados em producao:
 1. Redirect de `/inicio/` (pagina antiga fora de uso, mostrava o design pre-2026-11-16) pra Landing
 2. Textos dos eixos no Painel ▸ Visao Geral (e Landing, mesma funcao de servico) trocados de avaliativos pra definicionais, em PT/EN/ES
 3. Niveis de eixo/criterio no Painel ▸ Visao Geral (e Landing) arredondados pra numero redondo ("3/5" em vez de "2.8/5")
@@ -380,10 +391,10 @@ Durante o proprio deploy, `financiamento [pt]` quebrou em producao (`value too l
 
 | Remoto | `next` | `main` |
 |---|---|---|
-| `origin` (brunofnp) | `eabcb3a` | `eabcb3a` |
-| `nucleo` (dadosfnp) | `eabcb3a` | `eabcb3a` |
+| `origin` (brunofnp) | `cbf5a30` | `cbf5a30` |
+| `prod` (dadosfnp) | `cbf5a30` | `cbf5a30` |
 
-> `main` e `next` identicos nos dois remotos, sem commits pendentes de push. **Nota:** o remoto da organizacao esta configurado localmente como `nucleo` (`git remote -v`) — "prod" usado em documentacao antiga era so o nome conceitual.
+> `main` e `next` identicos nos dois remotos, sem commits pendentes de push. **Atualizado em 2026-11-24:** o remoto da organizacao se chama `prod` no `.git/config` local (registros antigos que citam `nucleo` se referem a este mesmo remoto). Para listar remotos use `git remote` sem `-v`: as URLs tem PAT embutido.
 
 **Tags de backup criadas antes do merge (2026-11-17):** `backup-main-2026-11-17` (aponta pro `9d39b38`, a producao antes desta reestruturacao) publicada em `origin` e `nucleo`; `backup-next-2026-11-17` (aponta pro `342833f`, o `next` do `origin` antes do merge, com o fallback do Gemini que ainda nao estava no `nucleo`) publicada so em `origin`. Ver secao "Backup antes de merge/deploy em producao" para o procedimento.
 
@@ -425,8 +436,11 @@ cd /opt/radar-brasil && git pull && docker compose build && docker compose up -d
 | App dir | `/opt/radar-brasil/` |
 | Porta interna | `127.0.0.1:8005` |
 | Dominio | `https://radarbrasil.fnp.org.br` |
-| SSL | Let's Encrypt via certbot (expira 2026-11-15) |
-| CDN | **Cloudflare** na frente do dominio (confirmado em 2026-11-17 via headers HTTP — `Server: cloudflare`, `cf-cache-status`). Nao estava documentado aqui antes |
+| SSL | Let's Encrypt via certbot no droplet, renovacao automatica funcionando (conferido em 2026-12-04: valido ate 2027-01-14) |
+| CDN | **Cloudflare** na frente do dominio (confirmado em 2026-11-17 via headers HTTP: `Server: cloudflare`, `cf-cache-status`) |
+| DNS | **Cloudflare**, nao DigitalOcean (conferido em 2026-12-04): nameservers do `fnp.org.br` sao `angelina.ns.cloudflare.com`/`leland.ns.cloudflare.com`. Conta do Cloudflare de quem administra o dominio `fnp.org.br`, fora do nosso acesso: regras de seguranca/bots/cache de la valem pro Radar (ja bloquearam o Googlebot) e o painel de DNS da DigitalOcean **nao vale** |
+| Analytics | Google Analytics 4 `G-MSB84PHBGF`, via `GA_MEASUREMENT_ID` no `.env` do droplet, so apos consentimento |
+| Busca | Google Search Console, propriedade `https://radarbrasil.fnp.org.br/` |
 | Banco | `fnp-database` (DigitalOcean Managed PostgreSQL 18) — database `radar_brasil`, user `radarbrasil` |
 | Container | `radarbrasil` — Python 3.12-slim, Gunicorn 3 workers |
 
@@ -773,7 +787,7 @@ Esses arquivos nao foram incorporados a nenhuma pagina e podem ser descartados o
 
 | Arquivo | Versao no template |
 |---|---|
-| `base.css` | v=28 |
+| `base.css` | v=29 |
 | `tokens.css` | v=3 |
 | `inicio.css` | v=13 |
 | `landing.css` | v=26 |
@@ -799,6 +813,9 @@ Esses arquivos nao foram incorporados a nenhuma pagina e podem ser descartados o
 ### Pendencias
 
 Proximos passos:
+
+- **Search Console (acompanhar):** relatorio Indexacao > Paginas ainda "em processamento" em 2026-12-04; conferir quantas das 8 paginas foram indexadas e o motivo das que ficarem de fora. Acompanhar tambem com `site:radarbrasil.fnp.org.br` no Google
+- **Robos de IA (decisao do time):** o Cloudflare do `fnp.org.br` injeta no inicio do nosso `robots.txt` uma lista que bloqueia GPTBot, ClaudeBot, Google-Extended etc. Nao afeta a busca do Google; so importa se quiserem o Radar citado em respostas de IA (ajuste no Cloudflare, nao no codigo)
 
 - **Mapa Georreferenciado sem espanhol:** Fichas, Parametros e Financiamento Climatico ja tem ES de verdade (via Gemini); so o Mapa continua PT/EN (planilha EN mantida a mao, sem tradutor automatico) — `_lang_sem_es()` cai pro ingles em "es" pra esse dataset especifico, nunca devolve vazio. Migrar o Mapa pro mesmo padrao de traducao automatica fica pra uma proxima sessao, se fizer sentido
 - **Gemini free tier — cota compartilhada entre dev local e producao (achado e combinado em 2026-11-18):** dev local e o Assistente em producao usam a mesma conta/chave Gemini (usuario nao tem conta separada, decidiu nao criar uma so pra isso). Uma rodada de traducao em lote pesada local pode esgotar a cota (20 req/dia por modelo) que a producao tambem usa — foi exatamente o que derrubou o Assistente por algumas horas nesta sessao (ver "Incidente" na secao do Assistente; resolvido no mesmo dia). **Combinado: avisar antes de rodar qualquer traducao em lote grande via Gemini neste projeto daqui pra frente** (ver memoria de sessao)
@@ -862,7 +879,7 @@ Proximos passos:
 5. Landing (EN): chips "Dashboards/Maps/Data" quebrando linha no card Knowledge in Action
 6. Mojibake: encoding corrompido em textos do Google Sheets (Fichas/Parametros/Mapa, PT+EN) — corrigido na leitura + resync rodado em producao
 
-Nota informativa (nao acionavel): DNS do `fnp.org.br` gerenciado em conta DigitalOcean separada ("Nucleo de Dados"). SSL expira 2026-11-15 (renovacao automatica via certbot).
+Nota informativa (corrigida em 2026-12-04): o DNS do `fnp.org.br` esta no **Cloudflare** (nao em conta DigitalOcean, como dizia esta nota antes). SSL renovando sozinho via certbot (valido ate 2027-01-14).
 
 ### Pagina Sobre: estado (2026-09-30)
 
@@ -893,17 +910,6 @@ Historico das folhas A4 (v15 a v25, substituidas em v26) no `docs/design.md`. Li
 - "Quais os fatores predominantes?": 5 paragrafos incluindo Ponderacao por relevancia federativa
 
 Linha de divisao: border-top 1px solid rgba(38,69,132,.10) no meto-scroll-section.
-
----
-
-## Rotina de Final de Expediente
-
-Quando o usuário sinalizar fim do dia:
-
-1. Atualizar este arquivo (`CLAUDE.md`) com o estado atual do projeto
-2. Verificar se `docs/CHANGELOG.md` e `docs/design.md` estão atualizados
-3. Confirmar quais commits estão locais e quais foram publicados (origin + prod)
-4. Registrar pendências e próximos passos na seção "Estado Atual"
 
 ---
 
