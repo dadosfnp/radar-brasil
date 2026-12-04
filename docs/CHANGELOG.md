@@ -4,6 +4,14 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-04 (96a rodada)
+
+### fix: ponto e vírgula duplicado no nginx
+
+- As 22 linhas `set_real_ip_from` de `deploy/nginx-radarbrasil.conf` saíram com `;;` na 95a rodada; o `nginx -t` do droplet recusou o arquivo (`unexpected ";"`) antes do reload, então nenhum sistema caiu. Corrigido para `;`
+
+---
+
 ## 2026-12-04 (95a rodada)
 
 ### chore: nginx do repositório igual ao do droplet (com os blocos do certbot)
