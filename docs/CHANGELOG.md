@@ -9,6 +9,9 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 ### fix: ponto e vírgula duplicado no nginx
 
 - As 22 linhas `set_real_ip_from` de `deploy/nginx-radarbrasil.conf` saíram com `;;` na 95a rodada; o `nginx -t` do droplet recusou o arquivo (`unexpected ";"`) antes do reload, então nenhum sistema caiu. Corrigido para `;`
+- Aplicado em produção: nginx novo no droplet (acesso direto pelo IP ao Radar fecha a conexão) e Cloud Firewall `FirewallSistemaFNP` com portas 80/443 só para as faixas do Cloudflare (SSH e saída sem mudança). Conferido: os 4 sistemas do droplet respondendo pelo domínio, 80/443 sem resposta direto no IP, SSH aberto, `certbot renew --dry-run` passando nos 4 certificados antes e depois
+- Sistema FNP de produção (`sistema.fnp.org.br`) fica em outro droplet, sem esse firewall: não afetado
+- `CLAUDE.md`: linha "Firewall" na tabela de infraestrutura (todo domínio do `fnp-web` precisa do proxy do Cloudflare ligado) e pendências atualizadas
 
 ---
 
