@@ -73,14 +73,25 @@ def api_avaliacao_filtros(request):
         return JsonResponse({"erro": _ERRO_GENERICO}, status=500)
 
 
+def _eixo_opcional(request):
+    """Eixo do componente na Avaliacao: opcional (JS antigo em cache nao manda), mas se vier
+    tem que ser valido. O mesmo componente pode existir em mais de um eixo."""
+    if "eixo" not in request.GET:
+        return None, None
+    return _eixo_valido(request)
+
+
 def api_avaliacao_tabela(request):
     estrutura = request.GET.get("estrutura", "").strip()
     if not estrutura:
         return JsonResponse({"rows": []})
+    eixo, err = _eixo_opcional(request)
+    if err:
+        return err
     try:
         from apps.indicadores.services.avaliacao_painel import get_tabela
 
-        return JsonResponse({"rows": get_tabela(estrutura, lang=_lang(request))})
+        return JsonResponse({"rows": get_tabela(estrutura, lang=_lang(request), eixo=eixo)})
     except Exception:
         logger.exception("Erro em api_avaliacao_tabela")
         return JsonResponse({"erro": _ERRO_GENERICO}, status=500)
@@ -90,10 +101,13 @@ def api_avaliacao_ficha(request):
     estrutura = request.GET.get("estrutura", "").strip()
     if not estrutura:
         return JsonResponse({"campos": []})
+    eixo, err = _eixo_opcional(request)
+    if err:
+        return err
     try:
         from apps.indicadores.services.avaliacao_painel import get_ficha
 
-        return JsonResponse(get_ficha(estrutura, lang=_lang(request)))
+        return JsonResponse(get_ficha(estrutura, lang=_lang(request), eixo=eixo))
     except Exception:
         logger.exception("Erro em api_avaliacao_ficha")
         return JsonResponse({"erro": _ERRO_GENERICO}, status=500)

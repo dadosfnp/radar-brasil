@@ -481,7 +481,7 @@ async function carregarTabela(estrutura) {
     resetarTabela(true); // mostra loader
 
     try {
-        const resp = await fetch(`/indicadores/api/avaliacao/tabela/?estrutura=${encodeURIComponent(estrutura)}`);
+        const resp = await fetch(`/indicadores/api/avaliacao/tabela/?estrutura=${encodeURIComponent(estrutura)}&eixo=${encodeURIComponent(eixoAtual)}`);
         const data = await resp.json();
 
         loader.style.display = "none";
@@ -724,7 +724,7 @@ async function abrirFicha(estrutura) {
     linhaTempoBtn.href = `/indicadores/linha-do-tempo/?estrutura=${encodeURIComponent(estrutura)}`;
 
     try {
-        const resp = await fetch(`/indicadores/api/avaliacao/ficha/?estrutura=${encodeURIComponent(estrutura)}`);
+        const resp = await fetch(`/indicadores/api/avaliacao/ficha/?estrutura=${encodeURIComponent(estrutura)}&eixo=${encodeURIComponent(eixoAtual)}`);
         const data = await resp.json();
 
         modalLoader.style.display = "none";

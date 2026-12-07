@@ -173,8 +173,16 @@ def get_filtros(eixo_front: str, lang: str = "pt") -> dict:
     }
 
 
-def get_tabela(estrutura: str, lang: str = "pt") -> list:
-    qs = RegistroParametro.objects.filter(lang=lang, estrutura=estrutura.strip())
+def _do_componente(model, estrutura: str, lang: str, eixo: str | None):
+    """Registros de um componente. O mesmo nome pode existir em mais de um eixo (ex.: "PAC -
+    Água para Todos..." e Programa E Linha de Financiamento, com fichas e criterios proprios):
+    com `eixo` (forma do front, ex. "Programas") so vem o daquele eixo."""
+    qs = model.objects.filter(lang=lang, estrutura=estrutura.strip())
+    return qs.filter(eixo=EIXO_MAP[eixo]) if eixo else qs
+
+
+def get_tabela(estrutura: str, lang: str = "pt", eixo: str | None = None) -> list:
+    qs = _do_componente(RegistroParametro, estrutura, lang, eixo)
     if not qs.exists():
         return []
 
@@ -231,8 +239,8 @@ def get_tabela(estrutura: str, lang: str = "pt") -> list:
     return result
 
 
-def get_ficha(estrutura: str, lang: str = "pt") -> dict:
-    qs = RegistroFicha.objects.filter(lang=lang, estrutura=estrutura.strip())
+def get_ficha(estrutura: str, lang: str = "pt", eixo: str | None = None) -> dict:
+    qs = _do_componente(RegistroFicha, estrutura, lang, eixo)
     if not qs.exists():
         return {}
     reg = qs.first()

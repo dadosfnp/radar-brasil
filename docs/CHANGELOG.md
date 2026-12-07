@@ -4,6 +4,18 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-07 (98a rodada)
+
+### fix: componente presente em dois eixos mostrava critérios e ficha misturados
+
+- "PAC - Água para Todos - Água para quem mais precisa" existe na planilha como Programa E como Linha de Financiamento, cada um com sua ficha e seus critérios. Componentes buscava só pelo nome: em qualquer dos dois eixos a tabela mostrava os 8 critérios juntos (5 de Programas + 3 de Linhas de Financiamento) e a ficha técnica abria a primeira que o banco achasse (órgão, financiamento, modalidade e repasse podiam ser do outro eixo)
+- APIs `avaliacao/tabela/` e `avaliacao/ficha/` aceitam `eixo` (opcional, para não quebrar navegador com o JS antigo em cache; se vier, precisa ser válido, senão 400); `avaliacao-painel.js` manda o eixo aberto (v=9)
+- Assistente: o contexto de cada ficha passa a usar só os critérios e a ficha do próprio eixo (o PAC Água aparecia para a IA com 8 critérios nos dois eixos)
+- Pente fino com a planilha V01 atual: os 100 componentes (Governança 32, Políticas e Planos 18, Programas 26, Linhas de Financiamento 24) têm exatamente os critérios do seu eixo, sem falta nem sobra; conferidos pela API um a um (lista do combo, ordem dos critérios, nível, parâmetro, descritivo, setor e ficha do eixo certo). O PAC Água é o único componente em mais de um eixo
+- Teste novo com o caso real
+
+---
+
 ## 2026-12-04 (97a rodada)
 
 ### docs: itens de segurança fora do código concluídos

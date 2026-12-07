@@ -783,7 +783,7 @@ Esses arquivos nao foram incorporados a nenhuma pagina e podem ser descartados o
 | `metodologia.css` | v=55 |
 | `sobre.css` | v=27 |
 | `avaliacao-painel.css` | v=17 |
-| `avaliacao-painel.js` | v=8 |
+| `avaliacao-painel.js` | v=9 |
 | `painel-multinivel.css` | v=24 |
 | `painel-multinivel.js` | v=13 |
 | `mapa-georreferenciado.css` | v=14 |
