@@ -193,6 +193,48 @@ class AvaliacaoAPITest(TestCase):
         )
         self.assertIsNone(get_ficha("E")["link_eixo"])
 
+    def test_componente_em_dois_eixos_mostra_so_os_criterios_e_a_ficha_do_eixo_aberto(self):
+        """Achado 2026-12-07: "PAC - Água para Todos..." existe em Programas E em Linhas de
+        Financiamento. A busca so pelo nome juntava os 5 + 3 criterios e abria qualquer
+        uma das duas fichas."""
+        from apps.indicadores.models import RegistroFicha
+
+        pac = "PAC - Água para Todos - Água para quem mais precisa"
+        for eixo, criterios, modalidade in (
+            ("programas", ["Cooperação Federativa", "Financiamento"], "Ñ aplica"),
+            (
+                "linhas de financiamento",
+                ["Monitoramento e Prestação de Contas"],
+                "Não-reembolsáveis",
+            ),
+        ):
+            RegistroFicha.objects.create(lang="pt", estrutura=pac, eixo=eixo, modalidade=modalidade)
+            for c in criterios:
+                RegistroParametro.objects.create(
+                    lang="pt", estrutura=pac, eixo=eixo, avaliacao=c, nivel="Nível 2"
+                )
+
+        def tabela(eixo):
+            res = self.client.get(
+                reverse("indicadores:api_avaliacao_tabela"), {"estrutura": pac, "eixo": eixo}
+            )
+            return [r["avaliacao"] for r in res.json()["rows"]]
+
+        def ficha(eixo):
+            res = self.client.get(
+                reverse("indicadores:api_avaliacao_ficha"), {"estrutura": pac, "eixo": eixo}
+            )
+            return {c["label"]: c["valor"] for c in res.json()["campos"]}
+
+        self.assertEqual(tabela("Programas"), ["Cooperação Federativa", "Financiamento"])
+        self.assertEqual(tabela("Linhas de Financiamento"), ["Monitoramento e Prestação de Contas"])
+        self.assertNotIn("Modalidade", ficha("Programas"))
+        self.assertEqual(ficha("Linhas de Financiamento")["Modalidade"], "Não-reembolsáveis")
+        res = self.client.get(
+            reverse("indicadores:api_avaliacao_tabela"), {"estrutura": pac, "eixo": "xpto"}
+        )
+        self.assertEqual(res.status_code, 400)
+
 
 class MapaAPITest(TestCase):
     def setUp(self):

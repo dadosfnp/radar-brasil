@@ -25,7 +25,9 @@ from django.urls import reverse
 from django.utils import translation
 
 from apps.indicadores.models import RegistroFicha, RegistroFinanciamento, RegistroMapa
-from apps.indicadores.services.avaliacao_painel import get_ficha, get_tabela
+from apps.indicadores.services.avaliacao_painel import EIXO_MAP, get_ficha, get_tabela
+
+_EIXO_FRONT = {v: k for k, v in EIXO_MAP.items()}  # "programas" -> "Programas"
 
 _EIXO_LABEL = {
     "pt": {
@@ -274,11 +276,12 @@ def _montar(lang: str, _versao: tuple) -> dict:
     for n, reg in enumerate(fichas, start=1):
         fid = f"F{n}"
         eixo = _EIXO_LABEL[lang].get(reg.eixo, reg.eixo)
-        ficha = get_ficha(reg.estrutura, lang)
+        eixo_front = _EIXO_FRONT.get(reg.eixo)  # componente pode existir em 2 eixos
+        ficha = get_ficha(reg.estrutura, lang, eixo_front)
         linhas = [f"[{fid}] {reg.estrutura}", f"{txt['eixo']}: {eixo}"]
         for campo in ficha.get("campos", []):
             linhas.append(f"{campo['label']}: {campo['valor']}")
-        criterios = get_tabela(reg.estrutura, lang)
+        criterios = get_tabela(reg.estrutura, lang, eixo_front)
         if criterios:
             linhas.append(f"{txt['criterios']}:")
             for c in criterios:
