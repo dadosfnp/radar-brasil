@@ -1,0 +1,42 @@
+#!/bin/sh
+# Barra commit com segredo (chave privada, chave de API, token, senha em URL de banco) ou
+# arquivo de credencial. Ativar uma vez por clone:  git config core.hooksPath .githooks
+# Sem argumento confere so o que esta no stage (pre-commit). Com --tudo confere o
+# repositorio inteiro (usado no CI).
+# ponytail: regex simples, sem gitleaks; cobre os segredos que este projeto usa (conta de
+# servico do Google, Gemini, GitHub, PostgreSQL). Segredo novo de outro tipo: somar aqui.
+
+PADRAO='BEGIN [A-Z ]*PRIVATE KEY|"private_key"[[:space:]]*:|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|(postgres|postgresql|mysql)://[^:/[:space:]]+:[^@<[:space:]]+@|sk-[A-Za-z0-9]{20,}'
+NOMES='(^|/)\.env($|\.)|\.pem$|\.key$|\.p12$|(^|/)\.secre[a-z]*/|service_account[^/]*\.json$|(^|/)credentials\.json$'
+ESTE=.githooks/pre-commit
+
+if [ "$1" = "--tudo" ]; then
+    arquivos=$(git ls-files)
+    busca="git grep -nIE"
+else
+    arquivos=$(git diff --cached --name-only --diff-filter=ACMR)
+    busca="git grep --cached -nIE"
+fi
+[ -z "$arquivos" ] && exit 0
+
+erro=0
+nomes=$(printf '%s\n' "$arquivos" | grep -E "$NOMES" | grep -v '\.env\.example$')
+if [ -n "$nomes" ]; then
+    echo "BLOQUEADO: arquivo de credencial no commit:"
+    printf '  %s\n' $nomes
+    erro=1
+fi
+
+# so o nome do arquivo e a linha, nunca o conteudo (nao vazar o segredo no terminal/log do CI)
+achados=$(printf '%s\n' "$arquivos" | grep -vx "$ESTE" | tr '\n' '\0' \
+    | xargs -0 $busca -l -e "$PADRAO" -- 2>/dev/null)
+if [ -n "$achados" ]; then
+    echo "BLOQUEADO: possivel segredo (chave, token ou senha) em:"
+    printf '  %s\n' $achados
+    erro=1
+fi
+
+if [ $erro -ne 0 ]; then
+    echo "Tire o segredo do arquivo (use o .env, fora do Git) antes de commitar."
+fi
+exit $erro

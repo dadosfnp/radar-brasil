@@ -266,6 +266,7 @@ Design: Glassmorphism com `backdrop-filter`, cards translúcidos, fundo `#bdd6e0
 Arquivo: `.github/workflows/ci.yml`
 
 Roda em push para `next` e `main` (remoto `origin`):
+0. `sh .githooks/pre-commit --tudo`: nenhum segredo (chave privada, chave de API, token, senha em URL de banco) nem arquivo de credencial no repositório
 1. `flake8 apps setup` — lint Python (max-line-length=100, config em `.flake8`)
 2. `black apps setup --check` — formatação Python
 3. `pytest apps -v --tb=short`: 48 testes (indicadores + assistente)
@@ -326,6 +327,7 @@ Padrão: **Conventional Commits**, descrições em **português**
 4. **Toda alteração de design** deve ser registrada em `docs/design.md` antes do commit
 5. Commits via PowerShell: usar variável `$msg = @'...'@` + `git commit -m $msg` para evitar problemas com acentos
 6. **Produção** exige push nos dois remotos: `git push origin main` + `git push prod main`
+7. **Nenhum segredo no Git, nunca:** antes de todo commit, conferir `git diff --cached --name-only` e o conteúdo do que vai entrar. O hook `.githooks/pre-commit` barra chave, token, senha e arquivo de credencial (ativar uma vez por clone: `git config core.hooksPath .githooks`); nunca usar `--no-verify` para passar por ele. Credencial vai só no `.env`/`.secrets/` (fora do Git) e, se vazar, a correção é revogar a chave no provedor, não só apagar o arquivo
 
 ---
 
