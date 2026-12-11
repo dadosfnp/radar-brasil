@@ -21,6 +21,9 @@ jobs:
           cache: "pip"
           cache-dependency-path: requirements-dev.txt
 
+      - name: Nenhum segredo no repositório (chave, token, senha, arquivo de credencial)
+        run: sh .githooks/pre-commit --tudo
+
       - name: Instalar dependências
         run: pip install -r requirements-dev.txt
 

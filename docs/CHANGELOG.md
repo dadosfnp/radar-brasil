@@ -4,6 +4,18 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-11 (99a rodada)
+
+### chore: bloqueio automático de segredos em commits
+
+- `.githooks/pre-commit`: barra o commit quando o que está no stage tem chave privada, chave de API do Google/Gemini, token do GitHub, senha em URL de banco ou arquivo de credencial (`.env`, `.pem`, `.key`, `.p12`, pasta `.secre*`, `*service_account*.json`, `credentials.json`). Mostra só o nome do arquivo, nunca o conteúdo. Ativar uma vez por clone: `git config core.hooksPath .githooks`
+- CI roda o mesmo script no repositório inteiro (`--tudo`), antes de instalar dependências
+- `.gitignore`: `.secre*/` cobre variações de nome da pasta de segredos
+- `.gitattributes`: hooks sempre com final de linha LF (senão o `sh` quebra no Windows)
+- Testado: commit com chave falsa barrado; repositório atual passa limpo
+
+---
+
 ## 2026-12-07 (98a rodada)
 
 ### fix: componente presente em dois eixos mostrava critérios e ficha misturados
