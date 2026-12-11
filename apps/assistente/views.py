@@ -45,6 +45,12 @@ _MSG = {
         "limite_total": "The assistant has reached today's usage limit. Please try tomorrow.",
         "indisponivel": "The assistant is unavailable right now. Please try again later.",
     },
+    "es": {
+        "invalida": "Escribe una pregunta de hasta 500 caracteres.",
+        "limite_ip": "Alcanzaste el límite de preguntas de hoy. Vuelve mañana.",
+        "limite_total": "El asistente alcanzó el límite de uso de hoy. Inténtalo mañana.",
+        "indisponivel": "El asistente no está disponible en este momento. Inténtalo más tarde.",
+    },
 }
 
 
@@ -121,8 +127,7 @@ def _resposta_json(registro) -> JsonResponse:
 
 @require_POST
 def perguntar(request):
-    # Espanhol ainda sem textos proprios no assistente: responde em portugues (antes dava 500)
-    lang = "en" if _lang(request) == "en" else "pt"
+    lang = _lang(request)  # pt, en ou es: o assistente responde no idioma do site
     msg = _MSG[lang]
     try:
         dados = json.loads(request.body or b"{}")

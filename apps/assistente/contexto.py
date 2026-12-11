@@ -42,6 +42,12 @@ _EIXO_LABEL = {
         "programas": "Programs",
         "linhas de financiamento": "Financing Lines",
     },
+    "es": {
+        "governanca": "Gobernanza",
+        "politicas e planos": "Políticas y Planes",
+        "programas": "Programas",
+        "linhas de financiamento": "Líneas de Financiamiento",
+    },
 }
 
 _TXT = {
@@ -75,10 +81,29 @@ _TXT = {
             ("municipal", "Municipal transfer"),
         ],
     },
+    "es": {
+        "eixo": "Eje",
+        "criterios": "Evaluación por criterio",
+        "financiamento": "Línea de financiamiento",
+        "campos_fin": [
+            ("setor", "Sector"),
+            ("modalidade", "Modalidad"),
+            ("origem", "Origen de los recursos"),
+            ("valor", "Valor"),
+            ("contrapartida", "Contrapartida"),
+            ("federal", "Transferencia federal"),
+            ("estadual", "Transferencia estatal"),
+            ("municipal", "Transferencia municipal"),
+        ],
+    },
 }
 
 
-_PAGINA = {"pt": "Página", "en": "Page"}
+_PAGINA = {"pt": "Página", "en": "Page", "es": "Página"}
+IDIOMAS = ("pt", "en", "es")
+# Mapa (Novo PAC) nao tem banco em espanhol: em "es" usa o ingles, como o site
+LANG_MAPA = {"pt": "pt", "en": "en", "es": "en"}
+_DJANGO_LANG = {"pt": "pt-br", "en": "en", "es": "es"}
 
 _SOBRE_HTML = Path(settings.BASE_DIR) / "templates" / "municipios" / "sobre.html"
 _FAQ_RE = re.compile(
@@ -111,19 +136,27 @@ PAGINAS = [
     (
         "municipios/nota-pais.html",
         "indicadores:nota_pais",
-        {"pt": "Nível País", "en": "Country Level"},
+        {"pt": "Nível País", "en": "Country Level", "es": "Nivel País"},
     ),
     (
         "municipios/metodologia.html",
         "municipios:metodologia",
-        {"pt": "Metodologia", "en": "Methodology"},
+        {"pt": "Metodologia", "en": "Methodology", "es": "Metodología"},
     ),
-    ("municipios/sobre.html", "municipios:sobre", {"pt": "Sobre", "en": "About"}),
-    ("municipios/inicio.html", "municipios:inicio", {"pt": "Início", "en": "Home"}),
-    ("municipios/landing.html", "municipios:home", {"pt": "Página inicial", "en": "Landing page"}),
+    (
+        "municipios/sobre.html",
+        "municipios:sobre",
+        {"pt": "Sobre", "en": "About", "es": "Acerca de"},
+    ),
+    ("municipios/inicio.html", "municipios:inicio", {"pt": "Início", "en": "Home", "es": "Inicio"}),
+    (
+        "municipios/landing.html",
+        "municipios:home",
+        {"pt": "Página inicial", "en": "Landing page", "es": "Página principal"},
+    ),
 ]
 _TEMPLATES = Path(settings.BASE_DIR) / "templates"
-_MO = Path(settings.BASE_DIR) / "locale" / "en" / "LC_MESSAGES" / "django.mo"
+_MOS = [Path(settings.BASE_DIR) / "locale" / i / "LC_MESSAGES" / "django.mo" for i in ("en", "es")]
 
 
 class _TextoDaPagina(HTMLParser):
@@ -219,7 +252,7 @@ def _limpar(texto: str, linhas: bool = False) -> str:
 def ler_paginas(lang: str = "pt") -> list:
     """[(titulo, texto, url)] de cada secao das paginas institucionais, no idioma."""
     secoes = []
-    with translation.override("en" if lang == "en" else "pt-br"):
+    with translation.override(_DJANGO_LANG[lang]):
         for template, rota, nome in PAGINAS:
             parser = _TextoDaPagina()
             # token falso so para o {% csrf_token %} do chat nao gerar aviso; o chat e ignorado
@@ -237,24 +270,24 @@ def _versao_dados(lang: str) -> tuple:
     f = RegistroFicha.objects.filter(lang=lang).aggregate(m=Max("id"))["m"]
     l_ = RegistroFinanciamento.objects.filter(lang=lang).aggregate(m=Max("id"))["m"]
     paginas = tuple((_TEMPLATES / t).stat().st_mtime for t, _, _ in PAGINAS)
-    mo = _MO.stat().st_mtime if _MO.exists() else 0
+    mo = tuple(m.stat().st_mtime if m.exists() else 0 for m in _MOS)
     return (f, l_, paginas, mo)
 
 
 def versao_respostas(lang: str) -> str:
     """Muda sempre que algo que alimenta as respostas muda (contexto + dados do Mapa).
     Respostas guardadas so sao reaproveitadas dentro da mesma versao."""
-    mapa = RegistroMapa.objects.filter(lang=lang).aggregate(m=Max("id"))["m"]
+    mapa = RegistroMapa.objects.filter(lang=LANG_MAPA[lang]).aggregate(m=Max("id"))["m"]
     return f"{_versao_dados(lang)}|{mapa}"
 
 
 def montar_contexto(lang: str = "pt") -> dict:
     """{"texto": str com todas as fontes, "fontes": {id: {titulo, eixo, url}}}."""
-    lang = "en" if lang == "en" else "pt"
+    lang = lang if lang in IDIOMAS else "pt"
     return _montar(lang, _versao_dados(lang))
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=6)
 def _montar(lang: str, _versao: tuple) -> dict:
     # ponytail: cache por processo, chaveado pela versao dos dados (no Postgres os IDs
     # nunca se repetem entre syncs; no SQLite de dev podem). Com varios

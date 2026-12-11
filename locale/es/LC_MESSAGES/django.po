@@ -2861,3 +2861,43 @@ msgstr "Rechazar"
 
 msgid "Aceitar"
 msgstr "Aceptar"
+
+#: templates/municipios/sobre.html
+msgid "Cidade"
+msgstr "Ciudad"
+
+#: templates/municipios/sobre.html
+msgid ""
+"O escopo é federal. A análise concentra-se nas iniciativas e instrumentos da"
+" esfera federal que promovem ou induzem a cooperação interfederativa no "
+"enfrentamento das mudanças climáticas, tendo como foco a oferta federal de "
+"mecanismos de articulação multinível, e não a avaliação da capacidade "
+"institucional dos entes subnacionais."
+msgstr ""
+"El alcance es federal. El análisis se centra en las iniciativas e "
+"instrumentos de la esfera federal que promueven o inducen la cooperación "
+"interfederativa para enfrentar el cambio climático, con foco en la oferta "
+"federal de mecanismos de articulación multinivel, y no en la evaluación de "
+"la capacidad institucional de los entes subnacionales."
+
+#: templates/municipios/sobre.html
+msgid ""
+"Três fatores principais conduziram o estudo a este recorte: a maior "
+"acessibilidade às ações federais; o compromisso do Brasil com a agenda "
+"CHAMP; e o papel central da União na coordenação e implementação de "
+"políticas nacionais."
+msgstr ""
+"Tres factores principales llevaron al estudio a este recorte: la mayor "
+"accesibilidad a las acciones federales; el compromiso de Brasil con la "
+"agenda CHAMP; y el papel central de la Unión en la coordinación e "
+"implementación de políticas nacionales."
+
+#: templates/municipios/sobre.html
+msgid ""
+"Ponderação por relevância federativa: em cada eixo, um dos critérios recebe "
+"peso 2, em razão de sua maior relevância, no critério, para o federalismo "
+"climático. Os demais critérios recebem peso 1."
+msgstr ""
+"Ponderación por relevancia federativa: en cada eje, uno de los criterios "
+"recibe peso 2, debido a su mayor relevancia para el federalismo climático. "
+"Los demás criterios reciben peso 1."

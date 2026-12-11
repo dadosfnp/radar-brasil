@@ -7,6 +7,7 @@ recebe a tabela, chama consultar_mapa() e recebe os numeros ja agregados.
 import unicodedata
 from collections import Counter
 
+from apps.assistente.contexto import LANG_MAPA
 from apps.indicadores.models import RegistroMapa
 from apps.indicadores.services.mapa_georreferenciado import REGIAO_POR_UF
 
@@ -31,7 +32,7 @@ def consultar_mapa(
     Texto dos filtros: sem diferenciar acento/maiuscula; `municipio` exige nome exato,
     `eixo` e `estagio` aceitam trecho (ex.: eixo="mobilidade").
     """
-    qs = RegistroMapa.objects.filter(lang="en" if lang == "en" else "pt")
+    qs = RegistroMapa.objects.filter(lang=LANG_MAPA.get(lang, "pt"))
     if uf:
         qs = qs.filter(uf__iexact=uf.strip())
     if regiao:
