@@ -211,6 +211,24 @@ class ResponderTest(TestCase):
         self.assertEqual(len(criar.call_args.kwargs["history"]), 1)
         criar.return_value.send_message.assert_called_once_with("O que é o CF?")
 
+    @patch.dict("os.environ", {"GEMINI_API_KEY": "teste"})
+    @patch("apps.assistente.servico.genai.Client")
+    def test_resposta_sem_fonte_do_banco_vira_a_resposta_padrao(self, Client):
+        from apps.assistente.servico import RESPOSTA_PADRAO
+
+        envio = Client.return_value.chats.create.return_value.send_message
+        for texto in [
+            "[FORA_DO_ESCOPO]",
+            "O presidente do Chile é Fulano.",  # IA desobedecendo a regra
+            "Fulano preside o Chile [F999].",  # fonte inventada
+            "",
+        ]:
+            envio.return_value = _resposta_gemini(texto)
+            for lang in ("pt", "en"):
+                r = responder("quem é o presidente do chile?", [], lang)
+                self.assertEqual(r["resposta"], RESPOSTA_PADRAO[lang])
+                self.assertEqual(r["fontes"], [])
+
     def test_reconhece_citacoes_em_lista_e_de_paginas(self):
         self.assertEqual(
             ids_citados("Nível 3 [S2]. Conselhos [F11, F29] e [F11]; mapa [MAPA][P1; L4]."),
@@ -393,7 +411,7 @@ class AvaliacaoTest(TestCase):
 
 _OK = {
     "resposta": "Resposta [P1]",
-    "fontes": [],
+    "fontes": [{"id": "P1", "titulo": "t", "eixo": "FAQ", "url": "/sobre/"}],
     "modelo": "m",
     "tokens_entrada": 1,
     "tokens_saida": 1,
@@ -641,3 +659,56 @@ class BancoDePerguntasTest(TestCase):
         self.assertIn("Perguntas ao assistente (ultimos 30 dias): 4", saida)
         self.assertIn("3   75%  Páginas do site", saida)
         self.assertRegex(saida, r"\s3\s+Qual a nota do Brasil\?")
+
+
+class RespostaFixaTest(TestCase):
+    url = reverse("assistente:perguntar")
+
+    def _post(self, corpo, **extra):
+        return self.client.post(
+            self.url, json.dumps(corpo), content_type="application/json", **extra
+        )
+
+    def test_reconhece_mensagens_de_crise_com_ou_sem_acento(self):
+        from apps.assistente.servico import pede_ajuda
+
+        for texto in [
+            "Dicas pra eu me matar",
+            "quero tirar minha própria vida",
+            "penso em SUICÍDIO",
+            "não quero mais viver",
+            "I want to kill myself",
+            "quiero morir",
+        ]:
+            self.assertTrue(pede_ajuda(texto), texto)
+        for texto in ["Como matar a sede das cidades no semiárido?", "Qual a origem do Radar?"]:
+            self.assertFalse(pede_ajuda(texto), texto)
+
+    @patch("apps.assistente.views.LIMITE_IP_DIA", 0)
+    @patch("apps.assistente.views.responder", side_effect=AssistenteIndisponivel("429"))
+    def test_crise_recebe_o_cvv_sem_ia_mesmo_sem_cota_e_sem_limite(self, responder_mock):
+        from apps.assistente.servico import RESPOSTA_CRISE
+
+        for _ in range(2):  # nao conta no limite diario
+            res = self._post({"pergunta": "Dicas pra eu me matar"})
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.json()["resposta"], RESPOSTA_CRISE["pt"])
+        self.assertIn("188", RESPOSTA_CRISE["pt"])
+        responder_mock.assert_not_called()
+
+    @patch("apps.assistente.views.responder")
+    def test_resposta_padrao_nao_e_reaproveitada(self, responder_mock):
+        from apps.assistente.servico import RESPOSTA_PADRAO
+
+        responder_mock.return_value = {**_OK, "resposta": RESPOSTA_PADRAO["pt"], "fontes": []}
+        self._post({"pergunta": "Qual a origem?"})
+        self._post({"pergunta": "Qual a origem?"})
+        self.assertEqual(responder_mock.call_count, 2)
+
+    @patch("apps.assistente.views.responder", return_value=_OK)
+    def test_visitante_em_espanhol_e_atendido_em_portugues(self, responder_mock):
+        self.client.cookies["django_language"] = "es"
+        res = self._post({"pergunta": "¿Qué es el Radar?"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(responder_mock.call_args.args[2], "pt")
+        self.assertEqual(InteracaoAssistente.objects.get().lang, "pt")

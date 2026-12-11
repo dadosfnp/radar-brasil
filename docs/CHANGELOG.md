@@ -4,6 +4,17 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-11 (101a rodada)
+
+### fix: assistente responde só com lastro no banco, CVV fixo e espanhol sem erro
+
+- Resposta padrão fixa (`RESPOSTA_PADRAO` em `servico.py`, PT/EN): toda resposta da IA que não cite nenhuma fonte existente do banco é trocada por ela no servidor, antes de chegar ao visitante. Cobre pergunta fora do escopo, política/eleição, informação que não está nos dados, fonte inventada e IA que desobedeça o prompt. O prompt manda responder só `[FORA_DO_ESCOPO]` nesses casos (antes a IA redigia a recusa com as próprias palavras). Resposta padrão não é reaproveitada para a mesma pergunta, para a próxima tentativa poder ter lastro
+- Mensagem de crise (suicídio, autolesão; PT/EN/ES, com ou sem acento): resposta fixa com o CVV (188, cvv.org.br) e o SAMU (192), sem chamar a IA. Funciona com o Gemini fora do ar e com o limite diário estourado (não conta no limite). Antes dependia da IA, que fica indisponível em parte do dia no plano gratuito
+- Visitante com o site em espanhol recebia erro 500 do assistente desde a chegada do espanhol (2026-11-18): o assistente não tinha textos em ES. Agora responde em português, como o serviço já fazia
+- 5 testes novos
+
+---
+
 ## 2026-12-11 (100a rodada)
 
 ### feat: banco permanente das perguntas feitas ao assistente
