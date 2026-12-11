@@ -4,6 +4,30 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-11 (102a rodada)
+
+### feat: assistente responde em espanhol
+
+- O assistente responde no idioma em que a pessoa vê o site, agora também em espanhol: instruções da IA, resposta padrão, mensagem do CVV (com orientação para quem está fora do Brasil) e mensagens de erro/limite em ES
+- Conteúdo consultado em espanhol: fichas, critérios e linhas de financiamento do banco ES (gerado pela tradução automática do `sync_sheets_db`), FAQ e páginas pela tradução da interface. O Mapa (Novo PAC) não tem banco ES: as consultas usam os dados em inglês e a IA responde em espanhol
+- Expressões de crise em espanhol ampliadas
+- 4 textos da página Sobre que nunca tiveram tradução (resposta do FAQ sobre o escopo federal, os três fatores do recorte, a ponderação por relevância federativa e o texto alternativo de uma foto) traduzidos para EN e ES: apareciam em português no site em inglês e em espanhol, e o assistente também os lia assim
+- Conferido com 2 perguntas reais ao Gemini em espanhol (origem do Radar: respondida com fontes; presidente do Chile: resposta padrão)
+- 3 testes novos
+
+---
+
+## 2026-12-11 (101a rodada)
+
+### fix: assistente responde só com lastro no banco, CVV fixo e espanhol sem erro
+
+- Resposta padrão fixa (`RESPOSTA_PADRAO` em `servico.py`, PT/EN): toda resposta da IA que não cite nenhuma fonte existente do banco é trocada por ela no servidor, antes de chegar ao visitante. Cobre pergunta fora do escopo, política/eleição, informação que não está nos dados, fonte inventada e IA que desobedeça o prompt. O prompt manda responder só `[FORA_DO_ESCOPO]` nesses casos (antes a IA redigia a recusa com as próprias palavras). Resposta padrão não é reaproveitada para a mesma pergunta, para a próxima tentativa poder ter lastro
+- Mensagem de crise (suicídio, autolesão; PT/EN/ES, com ou sem acento): resposta fixa com o CVV (188, cvv.org.br) e o SAMU (192), sem chamar a IA. Funciona com o Gemini fora do ar e com o limite diário estourado (não conta no limite). Antes dependia da IA, que fica indisponível em parte do dia no plano gratuito
+- Visitante com o site em espanhol recebia erro 500 do assistente desde a chegada do espanhol (2026-11-18): o assistente não tinha textos em ES (na 102a rodada passou a responder em espanhol)
+- 5 testes novos
+
+---
+
 ## 2026-12-11 (100a rodada)
 
 ### feat: banco permanente das perguntas feitas ao assistente

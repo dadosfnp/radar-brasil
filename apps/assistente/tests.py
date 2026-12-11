@@ -96,6 +96,27 @@ class ContextoTest(TestCase):
         self.assertEqual(ctx["fontes"][sid]["eixo"], "Página")
         self.assertIn(f"[{sid}] Nível País:", ctx["texto"])
 
+    def test_contexto_em_espanhol_usa_o_banco_es_e_as_paginas_traduzidas(self):
+        RegistroFicha.objects.create(
+            lang="es", estrutura="Consejo de la Federación (CF)", eixo="governanca"
+        )
+        RegistroFinanciamento.objects.create(lang="es", programa="Fondo Clima", setor="Medio")
+        ctx = montar_contexto("es")
+        self.assertEqual(ctx["fontes"]["F1"]["eixo"], "Gobernanza")
+        self.assertIn("[F1] Consejo de la Federación (CF)\nEje: Gobernanza", ctx["texto"])
+        self.assertIn("[L1] Línea de financiamiento: Fondo Clima\nSector: Medio", ctx["texto"])
+        self.assertNotIn("Conselho da Federação", ctx["texto"])  # nada do banco PT
+
+        faq_pt, faq_es = ler_faq("pt"), ler_faq("es")
+        self.assertEqual(len(faq_pt), len(faq_es))
+        self.assertNotEqual(faq_pt[1][0], faq_es[1][0])  # FAQ traduzido pelo .po
+        titulos = [t for t, _, _ in ler_paginas("es")]
+        self.assertEqual(len(titulos), len(ler_paginas("pt")))
+        self.assertTrue(any(t.startswith("Nivel País") for t in titulos))
+        texto_es = " ".join(t for _, t, _ in ler_paginas("es"))
+        self.assertIn("Nivel País 3", texto_es)  # nivel do Brasil, so existe nas paginas
+        self.assertIn("El alcance es federal", " ".join(r for _, r in faq_es))
+
     def test_contexto_acompanha_novo_sync(self):
         self.assertNotIn("Novo Programa", montar_contexto("pt")["texto"])
         RegistroFinanciamento.objects.create(lang="pt", programa="Novo Programa")
@@ -125,6 +146,13 @@ class ConsultarMapaTest(TestCase):
     def test_filtro_por_regiao_e_trecho_do_eixo(self):
         self.assertEqual(consultar_mapa(regiao="Nordeste")["total_empreendimentos"], 1)
         self.assertEqual(consultar_mapa(eixo="mobilidade")["total_empreendimentos"], 3)
+
+    def test_espanhol_consulta_o_mapa_em_ingles(self):
+        RegistroMapa.objects.create(
+            lang="en", uf="PE", municipio="Recife", estagio="In progress", eixo="Novo Pac"
+        )
+        self.assertEqual(consultar_mapa(lang="es")["total_empreendimentos"], 1)
+        self.assertEqual(consultar_mapa(lang="pt")["total_empreendimentos"], 3)
 
     def test_sem_resultado(self):
         self.assertEqual(
@@ -210,6 +238,24 @@ class ResponderTest(TestCase):
         self.assertEqual(config.tools[0].__name__, "consultar_mapa")
         self.assertEqual(len(criar.call_args.kwargs["history"]), 1)
         criar.return_value.send_message.assert_called_once_with("O que é o CF?")
+
+    @patch.dict("os.environ", {"GEMINI_API_KEY": "teste"})
+    @patch("apps.assistente.servico.genai.Client")
+    def test_resposta_sem_fonte_do_banco_vira_a_resposta_padrao(self, Client):
+        from apps.assistente.servico import RESPOSTA_PADRAO
+
+        envio = Client.return_value.chats.create.return_value.send_message
+        for texto in [
+            "[FORA_DO_ESCOPO]",
+            "O presidente do Chile é Fulano.",  # IA desobedecendo a regra
+            "Fulano preside o Chile [F999].",  # fonte inventada
+            "",
+        ]:
+            envio.return_value = _resposta_gemini(texto)
+            for lang in ("pt", "en"):
+                r = responder("quem é o presidente do chile?", [], lang)
+                self.assertEqual(r["resposta"], RESPOSTA_PADRAO[lang])
+                self.assertEqual(r["fontes"], [])
 
     def test_reconhece_citacoes_em_lista_e_de_paginas(self):
         self.assertEqual(
@@ -393,7 +439,7 @@ class AvaliacaoTest(TestCase):
 
 _OK = {
     "resposta": "Resposta [P1]",
-    "fontes": [],
+    "fontes": [{"id": "P1", "titulo": "t", "eixo": "FAQ", "url": "/sobre/"}],
     "modelo": "m",
     "tokens_entrada": 1,
     "tokens_saida": 1,
@@ -641,3 +687,78 @@ class BancoDePerguntasTest(TestCase):
         self.assertIn("Perguntas ao assistente (ultimos 30 dias): 4", saida)
         self.assertIn("3   75%  Páginas do site", saida)
         self.assertRegex(saida, r"\s3\s+Qual a nota do Brasil\?")
+
+
+class RespostaFixaTest(TestCase):
+    url = reverse("assistente:perguntar")
+
+    def _post(self, corpo, **extra):
+        return self.client.post(
+            self.url, json.dumps(corpo), content_type="application/json", **extra
+        )
+
+    def test_reconhece_mensagens_de_crise_com_ou_sem_acento(self):
+        from apps.assistente.servico import pede_ajuda
+
+        for texto in [
+            "Dicas pra eu me matar",
+            "quero tirar minha própria vida",
+            "penso em SUICÍDIO",
+            "não quero mais viver",
+            "I want to kill myself",
+            "quiero morir",
+        ]:
+            self.assertTrue(pede_ajuda(texto), texto)
+        for texto in ["Como matar a sede das cidades no semiárido?", "Qual a origem do Radar?"]:
+            self.assertFalse(pede_ajuda(texto), texto)
+
+    @patch("apps.assistente.views.LIMITE_IP_DIA", 0)
+    @patch("apps.assistente.views.responder", side_effect=AssistenteIndisponivel("429"))
+    def test_crise_recebe_o_cvv_sem_ia_mesmo_sem_cota_e_sem_limite(self, responder_mock):
+        from apps.assistente.servico import RESPOSTA_CRISE
+
+        for _ in range(2):  # nao conta no limite diario
+            res = self._post({"pergunta": "Dicas pra eu me matar"})
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.json()["resposta"], RESPOSTA_CRISE["pt"])
+        self.assertIn("188", RESPOSTA_CRISE["pt"])
+        responder_mock.assert_not_called()
+
+    @patch("apps.assistente.views.responder")
+    def test_resposta_padrao_nao_e_reaproveitada(self, responder_mock):
+        from apps.assistente.servico import RESPOSTA_PADRAO
+
+        responder_mock.return_value = {**_OK, "resposta": RESPOSTA_PADRAO["pt"], "fontes": []}
+        self._post({"pergunta": "Qual a origem?"})
+        self._post({"pergunta": "Qual a origem?"})
+        self.assertEqual(responder_mock.call_count, 2)
+
+    @patch("apps.assistente.views.responder", return_value=_OK)
+    def test_visitante_em_espanhol_e_atendido_em_espanhol(self, responder_mock):
+        from apps.assistente.servico import RESPOSTA_CRISE
+
+        self.client.cookies["django_language"] = "es"
+        res = self._post({"pergunta": "¿Qué es el Radar?"})
+        self.assertEqual(res.status_code, 200)  # antes: 500
+        self.assertEqual(responder_mock.call_args.args[2], "es")
+        self.assertEqual(InteracaoAssistente.objects.get().lang, "es")
+        res = self._post({"pergunta": "quiero morir"})
+        self.assertEqual(res.json()["resposta"], RESPOSTA_CRISE["es"])
+        self.assertIn("Escribe", self._post({"pergunta": ""}).json()["erro"])
+
+    def test_todo_texto_fixo_e_instrucao_existe_nos_tres_idiomas(self):
+        from apps.assistente import servico, views
+        from apps.assistente.contexto import _EIXO_LABEL, _PAGINA, _TXT, IDIOMAS, PAGINAS
+
+        for d in [
+            servico._INSTRUCOES,
+            servico.RESPOSTA_PADRAO,
+            servico.RESPOSTA_CRISE,
+            views._MSG,
+            _EIXO_LABEL,
+            _TXT,
+            _PAGINA,
+            *[nome for _, _, nome in PAGINAS],
+        ]:
+            self.assertEqual(set(d), set(IDIOMAS))
+        self.assertIn("Responde en español", servico._INSTRUCOES["es"])

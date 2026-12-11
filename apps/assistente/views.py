@@ -16,7 +16,14 @@ from django.views.decorators.http import require_POST
 from apps.assistente.contexto import versao_respostas
 from apps.assistente.models import InteracaoAssistente, PerguntaAssistente
 from apps.assistente.perguntas import registrar
-from apps.assistente.servico import MAX_HISTORICO, AssistenteIndisponivel, responder
+from apps.assistente.servico import (
+    MAX_HISTORICO,
+    RESPOSTA_CRISE,
+    RESPOSTA_FIXA,
+    AssistenteIndisponivel,
+    pede_ajuda,
+    responder,
+)
 from apps.indicadores.views import _lang
 
 logger = logging.getLogger(__name__)
@@ -37,6 +44,12 @@ _MSG = {
         "limite_ip": "You have reached today's question limit. Please come back tomorrow.",
         "limite_total": "The assistant has reached today's usage limit. Please try tomorrow.",
         "indisponivel": "The assistant is unavailable right now. Please try again later.",
+    },
+    "es": {
+        "invalida": "Escribe una pregunta de hasta 500 caracteres.",
+        "limite_ip": "Alcanzaste el límite de preguntas de hoy. Vuelve mañana.",
+        "limite_total": "El asistente alcanzó el límite de uso de hoy. Inténtalo mañana.",
+        "indisponivel": "El asistente no está disponible en este momento. Inténtalo más tarde.",
     },
 }
 
@@ -114,7 +127,7 @@ def _resposta_json(registro) -> JsonResponse:
 
 @require_POST
 def perguntar(request):
-    lang = _lang(request)
+    lang = _lang(request)  # pt, en ou es: o assistente responde no idioma do site
     msg = _MSG[lang]
     try:
         dados = json.loads(request.body or b"{}")
@@ -131,6 +144,17 @@ def perguntar(request):
     ip_hash = _ip_hash(request)
     registro = InteracaoAssistente(lang=lang, ip_hash=ip_hash, pergunta=pergunta)
 
+    # Crise: texto fixo com o CVV antes de tudo (sem IA, sem limite, sem depender da cota)
+    if pede_ajuda(pergunta):
+        registro.resposta, registro.modelo, registro.latencia_ms = (
+            RESPOSTA_CRISE[lang],
+            RESPOSTA_FIXA,
+            0,
+        )
+        registro.save()
+        registrar(registro, acompanhamento=bool(historico))
+        return _resposta_json(registro)
+
     # Primeira pergunta da conversa ja respondida com os mesmos dados: reaproveita, sem
     # gastar cota (perguntas de acompanhamento dependem do historico e nao entram aqui).
     if not historico:
@@ -141,6 +165,7 @@ def perguntar(request):
             )
             .exclude(util=False)  # resposta marcada como nao util nao e reaproveitada
             .exclude(resposta="")  # pergunta ainda em andamento (vaga reservada)
+            .exclude(fontes=[])  # resposta padrao: a proxima tentativa pode ter lastro
             .first()
         )
         if anterior:
@@ -158,7 +183,7 @@ def perguntar(request):
     registro.save()
     hoje = InteracaoAssistente.objects.filter(
         criado_em__gte=timezone.now() - timedelta(days=1), erro="", em_cache=False
-    )
+    ).exclude(modelo=RESPOSTA_FIXA)
     estouro = None
     if hoje.filter(ip_hash=ip_hash).count() > LIMITE_IP_DIA:
         estouro = "limite_ip"
