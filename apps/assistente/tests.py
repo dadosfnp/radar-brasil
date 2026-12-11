@@ -537,3 +537,107 @@ class AdminELimpezaTest(TestCase):
         self.assertEqual(
             list(InteracaoAssistente.objects.values_list("pergunta", flat=True)), ["nova"]
         )
+
+
+class BancoDePerguntasTest(TestCase):
+    url = reverse("assistente:perguntar")
+
+    def _post(self, corpo, **extra):
+        return self.client.post(
+            self.url, json.dumps(corpo), content_type="application/json", **extra
+        )
+
+    def test_mascara_dados_pessoais_e_preserva_numeros_comuns(self):
+        from apps.assistente.perguntas import mascarar
+
+        self.assertEqual(
+            mascarar("sou ana@x.com.br, CPF 123.456.789-09, fone (61) 99876-5432"),
+            "sou [e-mail], CPF [cpf], fone [telefone]",
+        )
+        texto = "Quanto o PAC investiu em 2025? R$ 185.900.000 em 2.322 obras"
+        self.assertEqual(mascarar(texto), texto)
+
+    def test_tema_e_o_eixo_mais_citado_em_pt_qualquer_que_seja_o_idioma(self):
+        from apps.assistente.perguntas import SEM_FONTE, tema
+
+        fontes = [{"eixo": "FAQ"}, {"eixo": "Governance"}, {"eixo": "Governança"}]
+        self.assertEqual(tema(fontes), "Governança")
+        self.assertEqual(tema([{"eixo": "Mapa"}]), "Mapa (Novo PAC)")
+        self.assertEqual(tema([]), SEM_FONTE)
+
+    @patch(
+        "apps.assistente.views.responder",
+        return_value={**_OK, "fontes": [{"id": "P1", "titulo": "t", "eixo": "FAQ", "url": "/"}]},
+    )
+    def test_toda_pergunta_entra_no_banco_anonimo_inclusive_reaproveitada(self, _):
+        from apps.assistente.models import PerguntaAssistente
+
+        self._post({"pergunta": "Qual a origem? meu e-mail e ana@x.com"})
+        self._post({"pergunta": "Qual a origem? meu e-mail e ana@x.com"})  # cache
+        self._post({"pergunta": "e depois?", "historico": [{"papel": "usuario", "texto": "oi"}]})
+        perguntas = list(PerguntaAssistente.objects.order_by("pk"))
+        self.assertEqual(len(perguntas), 3)
+        self.assertEqual(perguntas[0].pergunta, "Qual a origem? meu e-mail e [e-mail]")
+        self.assertEqual(perguntas[0].tema, "FAQ")
+        self.assertEqual([p.acompanhamento for p in perguntas], [False, False, True])
+        campos = {f.name for f in PerguntaAssistente._meta.get_fields()}
+        self.assertFalse({"ip_hash", "resposta"} & campos)
+
+    @patch("apps.assistente.views.responder", side_effect=AssistenteIndisponivel("429"))
+    def test_pergunta_sem_resposta_tambem_entra(self, _):
+        from apps.assistente.models import PerguntaAssistente
+
+        self._post({"pergunta": "a"})
+        p = PerguntaAssistente.objects.get()
+        self.assertFalse(p.respondida)
+        self.assertEqual(p.tema, "Sem fonte citada")
+
+    @patch("apps.assistente.views.LIMITE_IP_DIA", 0)
+    @patch("apps.assistente.views.responder", return_value=_OK)
+    def test_pergunta_barrada_pelo_limite_nao_entra(self, _):
+        from apps.assistente.models import PerguntaAssistente
+
+        self.assertEqual(self._post({"pergunta": "a"}).status_code, 429)
+        self.assertFalse(PerguntaAssistente.objects.exists())
+
+    @patch("apps.assistente.views.responder", return_value=_OK)
+    def test_voto_e_copiado_e_a_pergunta_sobrevive_a_retencao(self, _):
+        from django.core.management import call_command
+
+        from apps.assistente.models import PerguntaAssistente
+
+        r = self._post({"pergunta": "Qual a origem?"}).json()
+        self.client.post(
+            reverse("assistente:avaliar"),
+            json.dumps({"id": r["id"], "assinatura": r["assinatura"], "util": True}),
+            content_type="application/json",
+        )
+        self.assertTrue(PerguntaAssistente.objects.get().util)
+        call_command("limpar_assistente", "--dias", "0", stdout=MagicMock())
+        self.assertFalse(InteracaoAssistente.objects.exists())
+        p = PerguntaAssistente.objects.get()
+        self.assertIsNone(p.interacao_id)
+        self.assertTrue(p.util)
+
+    def test_relatorio_agrupa_grafias_da_mesma_pergunta(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+        from django.utils import timezone
+
+        from apps.assistente.models import PerguntaAssistente
+
+        hoje = timezone.localdate()
+        for texto, tema in [
+            ("Qual a nota do Brasil?", "Páginas do site"),
+            ("Qual a nota do Brasil?", "Páginas do site"),
+            ("qual a NOTA do brasil", "Páginas do site"),
+            ("Quanto o PAC investiu?", "Mapa (Novo PAC)"),
+        ]:
+            PerguntaAssistente.objects.create(dia=hoje, lang="pt", pergunta=texto, tema=tema)
+        out = StringIO()
+        call_command("relatorio_perguntas", stdout=out)
+        saida = out.getvalue()
+        self.assertIn("Perguntas ao assistente (ultimos 30 dias): 4", saida)
+        self.assertIn("3   75%  Páginas do site", saida)
+        self.assertRegex(saida, r"\s3\s+Qual a nota do Brasil\?")
