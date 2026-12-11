@@ -26,3 +26,30 @@ class InteracaoAssistente(models.Model):
 
     def __str__(self):
         return f"{self.criado_em:%Y-%m-%d %H:%M} {self.pergunta[:60]}"
+
+
+class PerguntaAssistente(models.Model):
+    """Banco permanente das perguntas feitas ao assistente, para saber o que as pessoas
+    procuram. Anonimo de proposito: sem IP/hash, sem resposta, so o dia, e com e-mail,
+    CPF e telefone mascarados. Por isso fica fora do limpar_assistente (retencao de 90
+    dias vale para InteracaoAssistente, que tem o hash do IP)."""
+
+    dia = models.DateField(db_index=True)
+    lang = models.CharField(max_length=5)
+    pergunta = models.TextField()
+    tema = models.CharField(max_length=60, db_index=True)  # eixo/fonte mais citado
+    respondida = models.BooleanField(default=True)  # False: IA indisponivel/erro
+    acompanhamento = models.BooleanField(default=False)  # continuacao de conversa
+    util = models.BooleanField(null=True, blank=True)  # voto do visitante
+    # So para copiar o voto; vira NULL quando a interacao e apagada pela retencao
+    interacao = models.OneToOneField(
+        InteracaoAssistente, null=True, blank=True, on_delete=models.SET_NULL
+    )
+
+    class Meta:
+        ordering = ["-dia", "-pk"]
+        verbose_name = "pergunta (banco permanente)"
+        verbose_name_plural = "perguntas (banco permanente)"
+
+    def __str__(self):
+        return f"{self.dia:%Y-%m-%d} {self.pergunta[:60]}"

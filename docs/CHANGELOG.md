@@ -4,6 +4,20 @@ Histórico cronológico de todas as alterações realizadas no projeto.
 
 ---
 
+## 2026-12-11 (100a rodada)
+
+### feat: banco permanente das perguntas feitas ao assistente
+
+- Nova tabela `PerguntaAssistente`: toda pergunta feita ao assistente (respondida, reaproveitada ou sem resposta por IA indisponível) entra num banco permanente para balizar o que as pessoas procuram. Perguntas barradas pelo limite diário não entram
+- Anônima de propósito: sem IP nem hash, sem a resposta, só o dia; e-mail, CPF e telefone digitados na pergunta são mascarados (`[e-mail]`, `[cpf]`, `[telefone]`). Por isso fica fora do `limpar_assistente` (os 90 dias continuam valendo para `InteracaoAssistente`, que guarda o hash do IP); quando a interação é apagada, a pergunta fica
+- Cada pergunta ganha um tema: o eixo ou a fonte mais citada na resposta (Governança, Políticas e Planos, Programas, Linhas de Financiamento, FAQ, Páginas do site, Mapa (Novo PAC) ou "Sem fonte citada"), sempre em PT, para somar PT e EN juntos. Também guarda idioma, se foi continuação de conversa e o voto útil/não útil (copiado quando o visitante vota)
+- Admin: "Perguntas (banco permanente)", com filtro por tema, idioma, voto e data, busca e ação para exportar para planilha (CSV que abre no Excel com acentos)
+- `manage.py relatorio_perguntas [--dias 30] [--top 20]`: total, % sem resposta, idiomas, ranking por tema com votos e as perguntas mais feitas (grafias diferentes da mesma pergunta somadas)
+- A migração copia as perguntas que já estavam gravadas (últimos 90 dias)
+- 7 testes novos
+
+---
+
 ## 2026-12-07 (98a rodada)
 
 ### fix: componente presente em dois eixos mostrava critérios e ficha misturados

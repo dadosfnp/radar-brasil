@@ -14,7 +14,8 @@ from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_POST
 
 from apps.assistente.contexto import versao_respostas
-from apps.assistente.models import InteracaoAssistente
+from apps.assistente.models import InteracaoAssistente, PerguntaAssistente
+from apps.assistente.perguntas import registrar
 from apps.assistente.servico import MAX_HISTORICO, AssistenteIndisponivel, responder
 from apps.indicadores.views import _lang
 
@@ -146,6 +147,7 @@ def perguntar(request):
             registro.resposta, registro.fontes = anterior.resposta, anterior.fontes
             registro.modelo, registro.em_cache, registro.latencia_ms = anterior.modelo, True, 0
             registro.save()
+            registrar(registro, acompanhamento=False)
             return _resposta_json(registro)
 
     # Limites em janela de 24h, contados no banco (vale para todos os workers do Gunicorn).
@@ -181,6 +183,7 @@ def perguntar(request):
         registro.erro = f"{type(e).__name__}: {e}"[:200]
         registro.latencia_ms = int((time.monotonic() - inicio) * 1000)
         registro.save()
+        registrar(registro, acompanhamento=bool(historico))
         return JsonResponse({"erro": msg["indisponivel"]}, status=503)
 
     registro.resposta = r["resposta"]
@@ -190,6 +193,7 @@ def perguntar(request):
     registro.tokens_saida = r["tokens_saida"]
     registro.latencia_ms = int((time.monotonic() - inicio) * 1000)
     registro.save()
+    registrar(registro, acompanhamento=bool(historico))
     return _resposta_json(registro)
 
 
@@ -213,4 +217,5 @@ def avaliar_resposta(request):
     ).update(util=util)
     if not atualizadas:
         return JsonResponse({"erro": "nao encontrado"}, status=404)
+    PerguntaAssistente.objects.filter(interacao_id=pk).update(util=util)
     return JsonResponse({"ok": True})
